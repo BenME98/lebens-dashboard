@@ -38,7 +38,8 @@ var EINSTELLUNGEN_DEFAULT = {
   benachrichtigung_ziel: '',          // Chat-ID, ntfy-Topic oder E-Mail
   import_warnung_tage: 90,
   vermoegen_snapshot_tage: 45,
-  budget_warnung_prozent: 90
+  budget_warnung_prozent: 90,
+  theme: 'dunkel'                     // dunkel | hell
 };
 
 function einstellungen_() {

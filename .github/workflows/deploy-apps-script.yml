@@ -1,10 +1,10 @@
 name: Apps Script bereitstellen
 
-# Jeder Push auf main, der apps-script/ ändert, landet automatisch in der Web-App.
+# Vorerst nur manuell startbar. Sobald die Secrets angelegt sind, den push-Trigger wieder aktivieren:
+#   push:
+#     branches: [main]
+#     paths: ['apps-script/**']
 on:
-  push:
-    branches: [main]
-    paths: ['apps-script/**', '.github/workflows/deploy-apps-script.yml']
   workflow_dispatch:
 
 concurrency:
