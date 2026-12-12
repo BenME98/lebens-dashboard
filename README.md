@@ -32,7 +32,11 @@ Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabe
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
 
-Optional mit [clasp](https://github.com/google/clasp): `clasp clone <scriptId> --rootDir apps-script`, danach `clasp push`.
+### Automatische Bereitstellung
+
+Jeder Push auf `main` mit Änderungen in `apps-script/` wird per GitHub Action (`.github/workflows/deploy-apps-script.yml`)
+mit clasp hochgeladen und die bestehende Web-App-Bereitstellung aktualisiert. Die URL bleibt gleich.
+Benötigte Repo-Secrets: `CLASPRC_JSON`, `SCRIPT_ID`, `DEPLOYMENT_ID` (Einrichtung: `docs/automatische-bereitstellung.md`).
 
 ## Drive-Struktur (spiegelt das spätere NAS-Verzeichnis)
 

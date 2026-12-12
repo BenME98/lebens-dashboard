@@ -1,0 +1,59 @@
+name: Apps Script bereitstellen
+
+# Jeder Push auf main, der apps-script/ ändert, landet automatisch in der Web-App.
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', '.github/workflows/deploy-apps-script.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Secrets prüfen
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then
+            echo "::error::Secrets CLASPRC_JSON und SCRIPT_ID fehlen (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: clasp einrichten
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+
+      - name: Code hochladen
+        run: clasp push --force
+
+      - name: Web-App aktualisieren (gleiche URL)
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          MSG="GitHub ${GITHUB_SHA::7}"
+          if [ -n "$DEPLOYMENT_ID" ]; then
+            clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "$MSG"
+          else
+            echo "::warning::DEPLOYMENT_ID fehlt: Code ist hochgeladen, die Web-App-Version wurde nicht erneuert."
+          fi
+
+      - name: Zugangsdaten entfernen
+        if: always()
+        run: rm -f ~/.clasprc.json .clasp.json
