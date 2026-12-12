@@ -66,7 +66,11 @@ function importTradeRepublic() {
 
 /** Berechnet Positionen, Einstandswerte, Dividenden und Guthaben aus allen Transaktionen. */
 function rebuildDepot_() {
-  var tx = readTable_('tr_transaktionen').sort(function (a, b) { return a.datetime < b.datetime ? -1 : 1; });
+  // Gleicher Zeitpunkt (z. B. Umtausch): Abgang (negative Stückzahl) vor Zugang, damit der Einstand übertragen wird.
+  var tx = readTable_('tr_transaktionen').sort(function (a, b) {
+    if (a.datetime !== b.datetime) return a.datetime < b.datetime ? -1 : 1;
+    return num_(a.shares) - num_(b.shares);
+  });
   var pos = {}, divs = [], cash = 0, einzahlungen = 0, auszahlungen = 0, zinsen = 0, umtausch = {};
   var p = function (isin, r) {
     return pos[isin] || (pos[isin] = { isin: isin, name: r.name, art: r.asset_class, anzahl: 0, einstand: 0, dividenden: 0, erster_kauf: r.date });
@@ -95,7 +99,7 @@ function rebuildDepot_() {
     } else if (r.type === 'DIVIDEND' || r.type === 'DISTRIBUTION') {
       var z = p(r.symbol, r);
       z.dividenden += amount + tax;
-      divs.push([r.date, r.symbol, r.name, round2_(amount), round2_(tax), round2_(amount + tax)]);
+      divs.push([r.date, r.symbol, r.name, round2_(amount), round2_(tax), round2_(amount + tax), shares]);
     }
   });
   var offen = Object.keys(pos).map(function (k) { return pos[k]; })
@@ -103,7 +107,7 @@ function rebuildDepot_() {
     .sort(function (a, b) { return b.einstand - a.einstand; });
   writeTable_('depot_positionen', ['isin', 'name', 'art', 'anzahl', 'einstand', 'dividenden_gesamt', 'erster_kauf'],
     offen.map(function (x) { return [x.isin, x.name, x.art, round4_(x.anzahl), round2_(x.einstand), round2_(x.dividenden), x.erster_kauf]; }));
-  writeTable_('depot_dividenden', ['datum', 'isin', 'name', 'brutto', 'steuer', 'netto'], divs);
+  writeTable_('depot_dividenden', ['datum', 'isin', 'name', 'brutto', 'steuer', 'netto', 'stueck'], divs);
   var kpi = {
     positionen: offen.length,
     einstand: round2_(offen.reduce(function (s, x) { return s + x.einstand; }, 0)),

@@ -45,7 +45,11 @@ var EINSTELLUNGEN_DEFAULT = {
   koerpergewicht_kg: '',
   groesse_cm: 200,
   alter: 28,
-  ernaehrung: 'vegan'
+  ernaehrung: 'vegan',
+  anzeigename: 'Ben Erlenhof',
+  dividenden_hinweise: 'beide',     // aus | ex | zahlung | beide
+  dividenden_vorlauf_tage: 3,
+  einkauf_rhythmus_tage: 7
 };
 
 function einstellungen_() {
@@ -75,7 +79,7 @@ function api_saveEinstellungen(werte) {
 
 /** Einmalig ausführen: richtet alle Trigger ein (Import, Hinweise, Backup). */
 function setupTrigger() {
-  var wanted = { importTradeRepublic: 6, sammleHinweise: 7, backupDatenbank: 3 };
+  var wanted = { importTradeRepublic: 6, aktualisiereDividendenTermine: 5, sammleHinweise: 7, backupDatenbank: 3 };
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (wanted[t.getHandlerFunction()] !== undefined) ScriptApp.deleteTrigger(t);
   });

@@ -96,11 +96,11 @@ function api_financeDashboard(monat) {
   aktiveV.forEach(function (v) {
     (gruppen[v.gruppe] = gruppen[v.gruppe] || { name: v.gruppe, summe: 0, vertraege: [] });
     gruppen[v.gruppe].summe += num_(v.betrag_monatlich);
-    gruppen[v.gruppe].vertraege.push({ id: v.id, name: v.name, monatlich: num_(v.betrag_monatlich) });
+    gruppen[v.gruppe].vertraege.push({ id: v.id, name: v.name, monatlich: num_(v.betrag_monatlich), intervall: v.intervall || 'monatlich', ende: v.ende || '', kuendigungsfrist: v.kuendigungsfrist || '', anbieter: v.anbieter || '', notiz: v.notiz || '' });
   });
   var luecken = vertraege
     .filter(function (v) { return !(v.aktiv === true || v.aktiv === 'TRUE'); })
-    .map(function (v) { return { name: v.name, gruppe: v.gruppe, notiz: v.notiz }; });
+    .map(function (v) { return { id: v.id, name: v.name, gruppe: v.gruppe, notiz: v.notiz }; });
 
   var einnahmenPlan = readTable_('einnahmen_plan');
   var einnahmenSoll = sum_(einnahmenPlan.filter(function (e) { return e.name.indexOf('Ø') !== 0; }), 'betrag_monatlich');
@@ -181,6 +181,28 @@ function api_addBuchung(b) {
 function api_deleteBuchung(id, monat) {
   deleteById_('buchungen', id);
   return api_financeDashboard(monat);
+}
+
+/** Vertrag anlegen/ändern: {id?, name, gruppe, betrag_monatlich, intervall, ende, kuendigungsfrist, anbieter, notiz} */
+function api_vertragSave(v) {
+  var name = String(v.name || '').trim().slice(0, 80);
+  if (!name) throw new Error('Name fehlt.');
+  var intervall = ['monatlich', 'vierteljährlich', 'halbjährlich', 'jährlich'].indexOf(v.intervall) >= 0 ? v.intervall : 'monatlich';
+  var faktor = { 'monatlich': 1, 'vierteljährlich': 3, 'halbjährlich': 6, 'jährlich': 12 }[intervall];
+  var patch = { name: name, gruppe: String(v.gruppe || 'Abos & Mitgliedschaften').slice(0, 60),
+    betrag_monatlich: Math.round(num_(v.betrag) / faktor * 100) / 100, intervall: intervall,
+    ende: /^\d{4}-\d{2}-\d{2}$/.test(v.ende || '') ? v.ende : '', kuendigungsfrist: v.kuendigungsfrist ? num_(v.kuendigungsfrist) : '',
+    anbieter: String(v.anbieter || '').slice(0, 80), aktiv: true, notiz: String(v.notiz || '').slice(0, 200) };
+  if (!v.id || !updateById_('vertraege', v.id, patch)) {
+    patch.id = 'v' + Utilities.getUuid().slice(0, 8);
+    appendRow_('vertraege', patch);
+  }
+  return api_financeDashboard();
+}
+
+function api_vertragDelete(id) {
+  deleteById_('vertraege', id);
+  return api_financeDashboard();
 }
 
 /* ------------------------------------------------------------------ */

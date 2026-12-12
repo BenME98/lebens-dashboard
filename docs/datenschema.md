@@ -16,7 +16,11 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `vermoegen_snapshots` | monat, gesamt, bargeld, aktien, etfs, bank | Monatlicher Vermögensstand |
 | `tr_transaktionen` | transaction_id, datetime, date, category, type, asset_class, name, symbol, shares, price, amount, fee, tax, … , importiert_am | Rohdaten aus dem Trade-Republic-Export, eindeutig über transaction_id |
 | `depot_positionen` | isin, name, art, anzahl, einstand, dividenden_gesamt, erster_kauf | Abgeleitet: offene Positionen (bei jedem Import neu berechnet) |
-| `depot_dividenden` | datum, isin, name, brutto, steuer, netto | Abgeleitet: jede Ausschüttung. Ersetzt `dividenden` und `dividenden_monat` als Quelle |
+| `depot_dividenden` | datum, isin, name, brutto, steuer, netto, stueck | Abgeleitet: jede Ausschüttung. Ersetzt `dividenden` und `dividenden_monat` als Quelle |
+| `depot_meta` | isin, ticker, branche, nasdaq | Ticker und Branche je Wertpapier; nasdaq = TRUE holt angekündigte Termine von Nasdaq |
+| `depot_ziele` | branche, ziel_prozent | Zielaufteilung fürs Rebalancing |
+| `dividenden_termine` | isin, ticker, ex_datum, zahl_datum, betrag, waehrung, quelle, abgerufen_am | Angekündigte Dividenden (täglich um 5 Uhr aktualisiert) |
+| `einkauf_basis` | id, artikel, menge, kategorie, notiz, aktiv, reihenfolge | Basis-Bestellung für den REWE Lieferservice; Rhythmus in `einstellungen.einkauf_rhythmus_tage`, letzte Bestellung in `meta.einkauf_letzte_bestellung` |
 | `training_einheiten` | id, name, wochentag, reihenfolge | Trainingstage (1 = Montag) |
 | `training_uebungen` | id, einheit_id, name, gewicht, saetze, wdh, schritt_kg, reihenfolge, aktiv | Übungen je Einheit; gleichnamige Übungen teilen das Gewicht |
 | `training_log` | id, datum, einheit_id, uebung_id, uebung, gewicht, saetze, wdh, erstellt_am | Eine Zeile je Übung pro bestätigtem Training, Basis für die Fortschrittskurve |

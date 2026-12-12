@@ -101,6 +101,31 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 .menu{display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);align-items:center;justify-content:center;cursor:pointer}
 .shade{display:none}
 .view[hidden]{display:none!important}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--surf);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--tx)}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .chev{margin-left:auto;transition:transform .15s;color:var(--mu)}
+.fold[open]>summary .chev{transform:rotate(90deg)}
+.fold[open]>summary{margin-bottom:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu2);text-align:center;padding:4px 0}
+.cal .day{min-height:84px;border-radius:10px;background:var(--surf);border:1px solid var(--line2);padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal .day.out{background:transparent;border-color:transparent}
+.cal .day.today{border-color:#338ced;box-shadow:inset 0 0 0 1px #338ced}
+.cal .dn{font-size:11px;font-weight:600;color:var(--mu)}
+.cal .today .dn{color:var(--v-blue)}
+.ev{display:block;font-size:10.5px;line-height:1.25;border-radius:6px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.pay{background:rgba(152,135,239,.22);color:var(--tx-strong)}
+.ev.ex{border:1px dashed var(--v-amber);color:var(--tx2)}
+.ev.est{opacity:.8;font-style:italic}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mu)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:3px;display:inline-block}
+.evrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.danger{border-color:rgba(235,98,99,.5)!important;background:rgba(235,98,99,.1)!important;color:var(--v-red)!important}
+.plain{border-color:var(--line3)!important;background:transparent!important;color:var(--mu)!important}
+.rb{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) 78px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)}
+.ek{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)}
+@media (max-width:600px){.cal .day{min-height:54px;padding:4px}.ev{font-size:0;padding:0;height:6px;border-radius:3px}.ev.ex{height:6px}.rb{grid-template-columns:minmax(0,1fr) 70px}.rb .rbbar{grid-column:1/-1;order:3}}
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:320px;color:var(--mu)}
 .ghost{height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(51,140,237,.5);background:rgba(51,140,237,.12);color:var(--v-blue);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .ghost:disabled{opacity:.6;cursor:wait}
@@ -110,13 +135,13 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
  body.nav-open .shade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
  .menu{display:inline-flex}
 }
-@media (max-width:600px){.wrap{padding:0 14px}.clock{font-size:40px!important}.card{padding:18px}}
+@media (max-width:600px){.wrap{padding:0 14px}.clock{font-size:40px!important}.card{padding:18px}#datum{font-size:11px!important}}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="side" id="side" aria-label="Navigation">
-  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#338ced"/><path d="M8 18l4-5 3 3 5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Lebens-Dashboard</div>
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#338ced"/><path d="M8 18l4-5 3 3 5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="brandName">Ben Erlenhof</span></div>
   <nav class="side-scroll" id="sideNav" aria-label="Bereiche"></nav>
   <div class="side-bottom" id="sideBottom"></div>
 </aside>
@@ -125,16 +150,14 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 <div class="wrap">
 <header style="padding:24px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px">
   <button type="button" class="menu" id="menuBtn" aria-label="Menü öffnen" aria-controls="side" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <div style="display:flex;align-items:baseline;gap:16px;flex:1 1 auto;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:16px;flex:1 1 auto;flex-wrap:wrap">
     <span id="uhr" class="mono clock" style="font-size:52px;font-weight:700;letter-spacing:-.03em;color:var(--tx-strong);line-height:1">--:--</span>
-    <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:52px">
       <span id="datum" style="font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)"></span>
       <span id="gruss" style="font-size:15px;color:var(--tx2)"></span>
     </div>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:8px">
-    <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="var(--v-green)"/></svg>Sparquote <strong id="pSpar" class="mono" style="color:var(--tx-strong)">–</strong></span>
-    <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#338ced"/></svg>Vermögen <strong id="pVerm" class="mono" style="color:var(--tx-strong)">–</strong></span>
     <div style="position:relative">
       <button type="button" class="bell" id="bellBtn" aria-label="Hinweise" aria-expanded="false" aria-controls="bellPanel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellBadge" hidden>0</span></button>
       <div class="panel" id="bellPanel" hidden></div>
@@ -193,7 +216,8 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 
   <h2 class="sec">Fixkosten</h2>
   <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:20px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Fixkosten &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div><h2 class="ct">Fixkosten &amp; Abos</h2><div class="muted" id="vtSum" style="margin-top:4px"></div></div><button type="button" class="ghost" data-vt-new="cashflow">+ Position</button></div>
+    <div id="vtForm-cashflow"></div>
     <div id="vertraege" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px"></div>
   </section>
   <div id="ext-cashflow"></div>
@@ -203,7 +227,8 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
   <h2 class="sec">Versicherungen</h2>
   <section class="kpis" id="versKpis"></section>
   <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:16px">
-    <h2 class="ct">Deine Policen</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 class="ct">Deine Policen</h2><button type="button" class="ghost" data-vt-new="versicherungen">+ Versicherung</button></div>
+    <div id="vtForm-versicherungen"></div>
     <div id="versTable"></div>
     
   </section>
@@ -218,9 +243,11 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
         <div><h2 class="ct">Positionen</h2><div class="muted" id="importInfo" style="margin-top:4px"></div></div>
         <button type="button" class="ghost" id="importBtn">Jetzt importieren</button>
       </div>
+      <details class="fold" id="posFold"><summary><span id="posSum">Positionen anzeigen</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
       <div style="overflow-x:auto"><table class="t" style="width:100%;min-width:480px">
         <thead><tr><th scope="col" class="th" style="width:46%;text-align:left">Wertpapier</th><th scope="col" class="th" style="width:14%;text-align:right">Anzahl</th><th scope="col" class="th" style="width:20%;text-align:right">Einstand</th><th scope="col" class="th" style="width:20%;text-align:right">Dividenden</th></tr></thead>
         <tbody id="posBody"></tbody><tfoot id="posFoot"></tfoot></table></div>
+      </details>
     </div>
     <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 320px;display:flex;flex-direction:column;gap:14px">
       <h2 class="ct">Dividenden pro Monat</h2><div class="muted" id="divMonSub"></div>
@@ -228,6 +255,46 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
     </div>
   </section>
 
+
+  <h2 class="sec">Dividendenkalender</h2>
+  <section class="card" style="--glow:rgba(152,135,239,.22);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;align-items:center;gap:4px">
+        <button type="button" class="icon-btn" id="calPrev" aria-label="Vorheriger Monat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h2 class="ct" id="calTitel" style="min-width:150px;text-align:center" aria-live="polite"></h2>
+        <button type="button" class="icon-btn" id="calNext" aria-label="Nächster Monat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <span style="font-size:13px;color:var(--mu)">Erwartet netto <strong class="mono" id="calSumme" style="color:var(--v-violet);font-size:16px">–</strong></span>
+      <button type="button" class="ghost" id="calRefresh">Termine aktualisieren</button>
+    </div>
+    <div class="legend"><span><i class="sw" style="background:rgba(152,135,239,.5)"></i>Zahltag mit Betrag</span><span><i class="sw" style="border:1px dashed var(--v-amber)"></i>Ex-Tag (bis zum Vortag halten)</span><span><i style="font-style:italic">kursiv</i> = geschätzt</span></div>
+    <div class="cal" id="calGrid" role="grid" aria-label="Dividendenkalender"></div>
+    <div id="calList"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px">
+      <label class="field"><span class="lbl">Benachrichtigen</span><select class="inp" id="calModus"><option value="beide">Ex-Tag und Zahltag</option><option value="ex">Nur Ex-Tag</option><option value="zahlung">Nur Zahltag</option><option value="aus">Aus</option></select></label>
+      <label class="field"><span class="lbl">Ex-Tag vorher melden</span><select class="inp" id="calVorlauf"><option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></label>
+    </div>
+    <div class="muted" id="calInfo" style="line-height:1.5;font-size:12.5px"></div>
+  </section>
+
+  <h2 class="sec">Rebalancing</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(0,168,136,.2);flex:999 1 520px;display:flex;flex-direction:column;gap:14px">
+      <div><h2 class="ct">Aufteilung nach Branche</h2><div class="muted" style="margin-top:4px">Ist-Anteil gegen dein Ziel. Basis sind die Einstandswerte, Live-Kurse gibt es noch nicht.</div></div>
+      <div id="rbList"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select class="inp" id="rbAdd" style="width:auto;min-width:200px" aria-label="Branche hinzufügen"></select>
+        <span id="rbZielSum" style="font-size:13px;margin-left:auto"></span>
+        <button type="button" class="ghost" id="rbSave">Ziele speichern</button>
+      </div>
+      <details class="fold"><summary>Branchen den Positionen zuordnen<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div id="rbPos"></div></details>
+    </div>
+    <div class="card" style="--glow:rgba(51,140,237,.2);flex:1 1 300px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Wohin mit dem nächsten Geld?</h2>
+      <label class="field"><span class="lbl">Betrag (€)</span><input class="inp" type="number" min="1" step="50" id="rbBetrag" value="500" inputmode="decimal"></label>
+      <div id="rbVorschlag" style="display:flex;flex-direction:column;gap:2px"></div>
+    </div>
+  </section>
 
   <h2 class="sec">Dividenden</h2>
   <section class="row">
@@ -246,20 +313,7 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ct">Offene Hinweise</h2><span class="lbl" id="dashHwCount"></span></div>
       <div id="dashHinweise" style="display:flex;flex-direction:column;gap:2px;margin:0 -12px"></div>
     </div>
-    <div class="card" style="--glow:rgba(51,140,237,.2);flex:1 1 320px;display:flex;flex-direction:column;gap:14px">
-      <h2 class="ct">Schnellaktionen</h2>
-      <div style="display:flex;flex-wrap:wrap;gap:10px">
-        <a class="chip" href="#cashflow">Buchung erfassen</a>
-        <a class="chip" href="#aktien">Depot importieren</a>
-        <a class="chip" href="#sport">Training abhaken</a>
-        <a class="chip" href="#versicherungen">Verträge ansehen</a>
-        <a class="chip" href="#einstellungen">Einstellungen</a>
-      </div>
-      <p class="muted" style="margin:0;line-height:1.5">Bald hier: heute fällige Aufgaben, nächste Termine und dein Trainingsplan für heute.</p>
-    </div>
   </section>
-  <h2 class="sec">Bereiche</h2>
-  <section id="dashBereiche" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px"></section>
 </div>
 
 <div class="view" data-view="einstellungen" hidden style="display:flex;flex-direction:column;gap:20px">
@@ -272,13 +326,19 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
         <button type="button" class="switch" id="themeSwitch" role="switch" aria-checked="true" aria-label="Dark Mode"></button>
       </div>
       <h2 class="ct" style="margin-top:10px">Profil &amp; Familie</h2>
-      <label class="field"><span class="lbl">Dein Name</span><input class="inp" name="name" maxlength="60"></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+        <label class="field"><span class="lbl">Name oben links</span><input class="inp" name="anzeigename" maxlength="60"></label>
+        <label class="field"><span class="lbl">Vorname (Begrüßung)</span><input class="inp" name="name" maxlength="60"></label>
+      </div>
       <label class="field"><span class="lbl">Kinder (kommagetrennt)</span><input class="inp" name="kinder" placeholder="z. B. Mia, Paul" maxlength="200"></label>
       <h2 class="ct" style="margin-top:10px">Hinweise</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
         <label class="field"><span class="lbl">Import-Warnung nach Tagen</span><input class="inp" type="number" min="7" name="import_warnung_tage"></label>
         <label class="field"><span class="lbl">Snapshot-Hinweis nach Tagen</span><input class="inp" type="number" min="7" name="vermoegen_snapshot_tage"></label>
         <label class="field"><span class="lbl">Budget-Warnung ab %</span><input class="inp" type="number" min="50" max="150" name="budget_warnung_prozent"></label>
+        <label class="field"><span class="lbl">Dividenden-Hinweise</span><select class="inp" name="dividenden_hinweise"><option value="beide">Ex-Tag und Zahltag</option><option value="ex">Nur Ex-Tag</option><option value="zahlung">Nur Zahltag</option><option value="aus">Aus</option></select></label>
+        <label class="field"><span class="lbl">Ex-Tag vorher melden</span><select class="inp" name="dividenden_vorlauf_tage"><option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></label>
+        <label class="field"><span class="lbl">REWE-Rhythmus</span><select class="inp" name="einkauf_rhythmus_tage"><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option><option value="21">alle 3 Wochen</option><option value="28">alle 4 Wochen</option></select></label>
       </div>
       <h2 class="ct" style="margin-top:10px">Push aufs Handy <span class="tag blueprint" style="vertical-align:middle">Blueprint</span></h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
@@ -329,6 +389,29 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
   <div id="ext-sport"></div>
 </div>
 
+<div class="view" data-view="einkauf" hidden style="display:flex;flex-direction:column;gap:20px">
+  <h2 class="sec">Einkauf &amp; Essen · REWE Lieferservice</h2>
+  <section class="kpis" id="ekKpis"></section>
+  <section class="row">
+    <div class="card" style="--glow:rgba(204,0,0,.16);flex:999 1 520px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h2 class="ct">Basis-Bestellung</h2><div class="muted" id="ekCount" style="margin-top:4px"></div></div><button type="button" class="ghost" id="ekAdd">+ Artikel</button></div>
+      <div id="ekForm"></div>
+      <div id="ekList"></div>
+      <div class="lbl" style="margin-top:6px">Schnell hinzufügen</div>
+      <div id="ekQuick" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+    <div class="card" style="--glow:rgba(0,168,136,.2);flex:1 1 320px;display:flex;flex-direction:column;gap:12px">
+      <h2 class="ct">Bestellen</h2>
+      <a class="btn" id="ekShop" href="https://www.rewe.de/shop/" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff">REWE-Shop öffnen <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      <button type="button" class="ghost" id="ekCopy" style="height:44px">Liste kopieren</button>
+      <button type="button" class="done-btn" id="ekDone"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bei REWE bestellt</button>
+      <label class="field"><span class="lbl">Rhythmus</span><select class="inp" id="ekRhythmus"><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option><option value="21">alle 3 Wochen</option><option value="28">alle 4 Wochen</option></select></label>
+      <div style="padding:12px 14px;border-radius:12px;background:var(--surf);font-size:12.5px;line-height:1.6;color:var(--tx2)"><strong>So läuft es:</strong> Das Dashboard erinnert dich im Rhythmus (Glocke). Du öffnest den Shop, legst die Artikel über die Such-Links in den Warenkorb und tippst danach auf „Bei REWE bestellt“. Komplett automatisch bestellen geht nicht: REWE bietet dafür keine offizielle Schnittstelle, und deine REWE-Zugangsdaten gehören nicht in dieses Dashboard.</div>
+    </div>
+  </section>
+  <div id="ext-einkauf"></div>
+</div>
+
 <div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
 </main>
@@ -357,7 +440,17 @@ const api = (() => {
     sportAbsolviert: (e) => call('api_sportAbsolviert', e),
     sportUndo: (e, d) => call('api_sportUndo', e, d),
     proteinAdd: (p) => call('api_proteinAdd', p),
-    proteinDelete: (id) => call('api_proteinDelete', id)
+    proteinDelete: (id) => call('api_proteinDelete', id),
+    vertragSave: (v) => call('api_vertragSave', v),
+    vertragDelete: (id) => call('api_vertragDelete', id),
+    depotExtras: () => call('api_depotExtras'),
+    dividendenAktualisieren: () => call('api_dividendenAktualisieren'),
+    depotSaveMeta: (isin, m) => call('api_depotSaveMeta', isin, m),
+    depotSaveZiele: (z) => call('api_depotSaveZiele', z),
+    einkauf: () => call('api_einkauf'),
+    einkaufSave: (a) => call('api_einkaufSave', a),
+    einkaufDelete: (id) => call('api_einkaufDelete', id),
+    einkaufBestellt: () => call('api_einkaufBestellt')
   };
   // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
 })();
@@ -379,6 +472,7 @@ function tick() {
   $('uhr').textContent = String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   $('datum').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const name = (state.settings && state.settings.werte.name) || 'Ben';
+  $('brandName').textContent = (state.settings && state.settings.werte.anzeigename) || 'Ben Erlenhof';
   $('gruss').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend') + ', ' + name;
 }
 
@@ -403,7 +497,6 @@ function render() {
     kpi('#9887ef', 'rgba(152,135,239,.28)', 'Ist-Überschuss ' + MONL[+d.monat.slice(5, 7) - 1], eur(d.ist.ueberschuss), 'var(--v-violet)',
       d.ist.anzahl ? d.ist.anzahl + (d.ist.anzahl === 1 ? ' Buchung' : ' Buchungen') + ' · ' + eur(d.ist.variabel) + ' variabel' : 'Noch keine Buchungen, nur Fixkosten')
   ].join('');
-  $('pSpar').textContent = (p.sparquote * 100).toFixed(1).replace('.', ',') + ' %';
 
   // Formular
   document.querySelectorAll('.seg').forEach((b) => {
@@ -463,6 +556,7 @@ function renderDepot(dp) {
   const li = dp.letzterImport ? new Date(dp.letzterImport) : null;
   $('importInfo').textContent = li ? 'Letzter Import: ' + li.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   $('posBody').innerHTML = dp.positionen.map((p) => `<tr><th scope="row" class="tc"><div style="display:flex;flex-direction:column;gap:2px"><span>${esc(p.name)}</span><span style="font-size:11px;color:var(--mu2)">${esc(p.isin)}</span></div></th><td class="tc num">${p.anzahl.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</td><td class="tc num">${eur(p.einstand)}</td><td class="tc num" style="color:var(--v-violet)">${eur(p.dividenden)}</td></tr>`).join('');
+  $('posSum').textContent = dp.positionen.length + ' Positionen · Einstand ' + eur(dp.einstand);
   $('posFoot').innerHTML = `<tr><th scope="row" class="tf">Summe</th><td class="tf num"><br></td><td class="tf num">${eur(dp.einstand)}</td><td class="tf num">${eur(dp.positionen.reduce((s, p) => s + p.dividenden, 0))}</td></tr>`;
   const months = Array.from({ length: 12 }, (_, i) => jahr + '-' + String(i + 1).padStart(2, '0'));
   const vals = months.map((m) => dp.dividendenMonate[m] || 0), max = Math.max(...vals, 1) * 1.1;
@@ -522,7 +616,7 @@ function renderBlueprint(m) {
 }
 
 function renderExtensions() {
-  ['cashflow', 'aktien', 'versicherungen', 'sport'].forEach((id) => {
+  ['cashflow', 'aktien', 'versicherungen', 'sport', 'einkauf'].forEach((id) => {
     const m = MODULES.find((x) => x.id === id), el = $('ext-' + id);
     if (m && el) el.innerHTML = `<h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(m)}`;
   });
@@ -555,14 +649,6 @@ function renderDashboard() {
     sp.data ? (() => { const n = naechsteEinheit(sp.data); const hw = isoWd(sp.data.heute); return kpi('#00a888', 'rgba(0,168,136,.25)', 'Training', n ? esc(n.name) : '–', 'var(--v-aqua)', (n && n.wochentag === hw ? 'Heute' : n ? TAGE_L[n.wochentag] : '') + ' · Woche ' + sp.data.woche.absolviert + '/' + sp.data.woche.ziel, sp.data.woche.ziel ? sp.data.woche.absolviert / sp.data.woche.ziel : 0); })()
       : kpi('#f2a600', 'rgba(242,166,0,.22)', 'Module', live + ' / ' + MODULES.length, 'var(--v-amber)', 'live, der Rest ist als Blueprint vorbereitet', live / MODULES.length)
   ].join('');
-  const mods = moduleList();
-  $('dashBereiche').innerHTML = GROUPS.map((g) => {
-    const gm = mods.filter((m) => m.group === g.id);
-    return `<div class="card bar" style="--acc:${g.acc};--glow:${g.acc}33;display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;align-items:center;gap:10px"><span style="width:8px;height:8px;border-radius:50%;background:${g.acc}"></span><h2 class="ct">${esc(g.title)}</h2>
-      <span class="lbl" style="margin-left:auto">${gm.filter((m) => m.status !== 'blueprint').length} / ${gm.length} live</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">${gm.map((m) => `<a class="chip" href="#${m.id}">${svg(m.icon, 14)}${esc(m.title)}${m.status === 'blueprint' ? '' : ' <span class="tag ' + m.status + '">' + STATUS_TXT[m.status] + '</span>'}</a>`).join('')}</div></div>`;
-  }).join('');
 }
 
 function renderSettings() {
@@ -577,12 +663,14 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
   document.querySelectorAll('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
   if (v === 'sport') loadSport();
+  if (v === 'aktien') loadDepotExtras();
+  if (v === 'einkauf') loadEinkauf();
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -823,7 +911,7 @@ $('setForm').addEventListener('submit', async (e) => {
 $('importBtn').addEventListener('click', async () => {
   const b = $('importBtn'); b.disabled = true; b.textContent = 'Importiere …';
   try {
-    state.data = await api.importTradeRepublic(); render();
+    state.data = await api.importTradeRepublic(); render(); dx.data = null; loadDepotExtras();
     api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
     const r = state.data.importErgebnis;
     toast(r.dateien ? r.neueTransaktionen + ' neue Transaktionen aus ' + r.dateien + (r.dateien === 1 ? ' Datei' : ' Dateien') : 'Keine neuen Dateien im Import-Ordner');
@@ -834,7 +922,6 @@ $('importBtn').addEventListener('click', async () => {
 function renderVermoegen(v) {
   const s = v.reihe; if (!s.length) return;
   const last = s[s.length - 1];
-  $('pVerm').textContent = (last.gesamt / 1000).toFixed(1).replace('.', ',') + 'k €';
   $('vRange').textContent = monatTxt(s[0].monat) + ' bis ' + monatTxt(last.monat);
   const W = 800, H = 280, x0 = 56, x1 = 790, yT = 16, yB = 250;
   const max = Math.ceil(Math.max(...s.map((r) => r.gesamt)) / 10000) * 10000 || 10000;
@@ -886,11 +973,20 @@ function renderDividenden(rows) {
 }
 
 const VERS = 'Versicherungen';
+const INTERVALLE = { 'monatlich': 1, 'vierteljährlich': 3, 'halbjährlich': 6, 'jährlich': 12 };
+function vtSub(x) {
+  const t = [];
+  if (x.intervall && x.intervall !== 'monatlich') t.push(eur(x.monatlich * INTERVALLE[x.intervall]) + ' ' + x.intervall);
+  if (x.kuendigungsfrist) t.push(x.kuendigungsfrist + ' Mon. Kündigungsfrist');
+  if (x.ende) t.push('läuft bis ' + fmtD(x.ende));
+  return t.length ? `<span style="display:block;font-size:11px;color:var(--mu2);margin-top:2px">${esc(t.join(' · '))}</span>` : '';
+}
 function vtTable(g, luecken) {
-  return `<table class="t" style="width:100%"><thead><tr><th scope="col" class="th" style="width:50%;text-align:left">Vertrag</th><th scope="col" class="th" style="width:25%;text-align:right">pro Monat</th><th scope="col" class="th" style="width:25%;text-align:right">pro Jahr</th></tr></thead><tbody>
-    ${g.vertraege.slice().sort((a, b) => b.monatlich - a.monatlich).map((x) => `<tr><th scope="row" class="tc">${esc(x.name)}</th><td class="tc num">${eur(x.monatlich)}</td><td class="tc num">${eur(x.monatlich * 12)}</td></tr>`).join('')}
-    ${luecken.map((l) => `<tr><th scope="row" class="tc">${esc(l.name)}</th><td class="tc num" style="color:var(--v-amber);font-weight:600">⚠ fehlt</td><td class="tc num">–</td></tr>`).join('')}
-    </tbody><tfoot><tr><th scope="row" class="tf">Summe</th><td class="tf num">${eur(g.summe)}</td><td class="tf num">${eur(g.summe * 12)}</td></tr></tfoot></table>`;
+  const btn = (id, name) => `<button type="button" class="icon-btn" data-vt-edit="${esc(id)}" aria-label="${esc(name)} bearbeiten" style="width:36px;height:36px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`;
+  return `<table class="t" style="width:100%"><thead><tr><th scope="col" class="th" style="width:46%;text-align:left">Vertrag</th><th scope="col" class="th" style="width:22%;text-align:right">pro Monat</th><th scope="col" class="th" style="width:22%;text-align:right">pro Jahr</th><th scope="col" class="th" style="width:10%"><span hidden>Aktion</span></th></tr></thead><tbody>
+    ${g.vertraege.slice().sort((a, b) => b.monatlich - a.monatlich).map((x) => `<tr><th scope="row" class="tc">${esc(x.name)}${vtSub(x)}</th><td class="tc num">${eur(x.monatlich)}</td><td class="tc num">${eur(x.monatlich * 12)}</td><td class="tc" style="text-align:right;padding:2px 0">${btn(x.id, x.name)}</td></tr>`).join('')}
+    ${luecken.map((l) => `<tr><th scope="row" class="tc">${esc(l.name)}</th><td class="tc num" style="color:var(--v-amber);font-weight:600">⚠ fehlt</td><td class="tc num">–</td><td class="tc" style="text-align:right;padding:2px 0">${btn(l.id, l.name)}</td></tr>`).join('')}
+    </tbody><tfoot><tr><th scope="row" class="tf">Summe</th><td class="tf num">${eur(g.summe)}</td><td class="tf num">${eur(g.summe * 12)}</td><td class="tf"></td></tr></tfoot></table>`;
 }
 function renderVersicherungen(v) {
   const g = v.gruppen.find((x) => x.name === VERS) || { name: VERS, summe: 0, vertraege: [] };
@@ -929,6 +1025,263 @@ $('liste').addEventListener('click', async (e) => {
   b.disabled = true;
   try { state.data = await api.deleteBuchung(b.dataset.del, state.data.monat); render(); toast('Buchung gelöscht'); }
   catch (err) { toast('Fehler: ' + (err.message || err)); b.disabled = false; }
+});
+
+/* ---------- Fixkosten, Abos, Versicherungen bearbeiten ---------- */
+let vt = { edit: null, ort: null, del: false, busy: false };
+function vtFind(id) {
+  const v = state.data.vertraege;
+  for (const g of v.gruppen) for (const x of g.vertraege) if (x.id === id) return { ...x, gruppe: g.name };
+  const l = v.luecken.find((x) => x.id === id);
+  return l ? { ...l, monatlich: 0, intervall: 'monatlich', luecke: true } : null;
+}
+function vtFormHtml(x, ort) {
+  const gruppen = [...new Set(state.data.vertraege.gruppen.map((g) => g.name).concat(['Wohnen', 'Abos & Mitgliedschaften', 'Mobilität', VERS]))];
+  const betrag = x.monatlich ? Math.round(x.monatlich * INTERVALLE[x.intervall || 'monatlich'] * 100) / 100 : '';
+  return `<form id="vtF" class="card" style="background:var(--surf);box-shadow:none;display:flex;flex-direction:column;gap:12px;padding:16px">
+    <div style="font-size:14px;font-weight:600">${x.id ? (x.luecke ? 'Lücke schließen: ' + esc(x.name) : esc(x.name) + ' bearbeiten') : 'Neue Position'}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      <label class="field" style="grid-column:span 2"><span class="lbl">Name</span><input class="inp" name="name" required maxlength="80" value="${esc(x.name || '')}"></label>
+      <label class="field"><span class="lbl">Gruppe</span><input class="inp" name="gruppe" list="vtGruppen" required maxlength="60" value="${esc(x.gruppe || (ort === 'versicherungen' ? VERS : 'Abos & Mitgliedschaften'))}"><datalist id="vtGruppen">${gruppen.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
+      <label class="field"><span class="lbl">Betrag (€)</span><input class="inp" name="betrag" type="number" min="0" step="0.01" inputmode="decimal" required value="${esc(betrag)}"></label>
+      <label class="field"><span class="lbl">Zahlweise</span><select class="inp" name="intervall">${Object.keys(INTERVALLE).map((k) => `<option ${k === (x.intervall || 'monatlich') ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <label class="field"><span class="lbl">Kündigungsfrist (Monate)</span><input class="inp" name="kuendigungsfrist" type="number" min="0" max="36" value="${esc(x.kuendigungsfrist || '')}"></label>
+      <label class="field"><span class="lbl">Läuft bis (optional)</span><input class="inp" name="ende" type="date" value="${esc(x.ende || '')}"></label>
+      <label class="field"><span class="lbl">Anbieter</span><input class="inp" name="anbieter" maxlength="80" value="${esc(x.anbieter || '')}"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="submit">Speichern</button><button class="ghost plain" type="button" data-vt-cancel>Abbrechen</button>
+    ${x.id ? `<button class="ghost danger" type="button" data-vt-del="${esc(x.id)}" style="margin-left:auto">${vt.del ? 'Wirklich löschen?' : 'Löschen'}</button>` : ''}</div>
+  </form>`;
+}
+function renderVtForms() {
+  ['cashflow', 'versicherungen'].forEach((o) => { const el = $('vtForm-' + o); if (el) el.innerHTML = vt.ort === o && vt.edit ? vtFormHtml(vt.edit, o) : ''; });
+  const f = $('vtF'); if (f) { f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (!vt.del) f.elements.name.focus(); }
+}
+async function vtCall(p, msg) {
+  if (vt.busy) return; vt.busy = true;
+  try { state.data = await p; vt.edit = null; vt.del = false; render(); renderVtForms(); toast(msg); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  vt.busy = false;
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-vt-new],[data-vt-edit],[data-vt-cancel],[data-vt-del]');
+  if (!t || !state.data) return;
+  if (t.dataset.vtNew) { vt = { ...vt, edit: {}, ort: t.dataset.vtNew, del: false }; renderVtForms(); }
+  else if (t.dataset.vtEdit) { vt = { ...vt, edit: vtFind(t.dataset.vtEdit), ort: t.closest('[data-view]').dataset.view, del: false }; renderVtForms(); }
+  else if (t.hasAttribute('data-vt-cancel')) { vt.edit = null; vt.del = false; renderVtForms(); }
+  else if (t.dataset.vtDel) {
+    if (!vt.del) { vt.del = true; t.textContent = 'Wirklich löschen?'; return; }
+    vtCall(api.vertragDelete(t.dataset.vtDel), 'Position gelöscht');
+  }
+});
+document.addEventListener('submit', (ev) => {
+  if (ev.target.id !== 'vtF') return;
+  ev.preventDefault();
+  const w = Object.fromEntries(new FormData(ev.target).entries());
+  vtCall(api.vertragSave({ ...w, id: vt.edit && vt.edit.id }), 'Gespeichert');
+});
+
+/* ---------- Dividendenkalender & Rebalancing ---------- */
+let dx = { data: null, offset: 0, ziele: null, busy: false, loading: false };
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const pct1 = (v) => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' %';
+
+function loadDepotExtras(force) {
+  if (dx.data && !force) return renderDepotExtras();
+  if (dx.loading) return; dx.loading = true;
+  $('calGrid').innerHTML = '<p class="muted" style="grid-column:1/-1">Lade Dividendenkalender …</p>';
+  api.depotExtras().then((d) => { dx.data = d; dx.ziele = null; dx.loading = false; renderDepotExtras(); })
+    .catch((err) => { dx.loading = false; toast('Kalender laden fehlgeschlagen: ' + (err.message || err)); });
+}
+function renderDepotExtras() { renderKalender(); renderRebalancing(); }
+
+function renderKalender() {
+  const k = dx.data && dx.data.kalender; if (!k) return;
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + dx.offset, 1);
+  const mKey = ymd(first).slice(0, 7), heute = ymd(now);
+  $('calTitel').textContent = MONL[first.getMonth()] + ' ' + first.getFullYear();
+  $('calPrev').disabled = dx.offset <= 0; $('calNext').disabled = dx.offset >= 12;
+  const tag = {};
+  const add = (d, e) => { if (d && d.slice(0, 7) === mKey) (tag[d] = tag[d] || []).push(e); };
+  (k.events || []).forEach((ev) => { add(ev.ex, { typ: 'ex', ev }); add(ev.zahlung, { typ: 'pay', ev }); });
+  const summe = (k.events || []).filter((e) => e.zahlung && e.zahlung.slice(0, 7) === mKey).reduce((s, e) => s + e.betrag, 0);
+  $('calSumme').textContent = eur(summe);
+  const lead = (first.getDay() + 6) % 7, days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let h = WD.map((w) => `<div class="wd" role="columnheader">${w}</div>`).join('');
+  for (let i = 0; i < lead; i++) h += '<div class="day out" aria-hidden="true"></div>';
+  for (let d = 1; d <= days; d++) {
+    const key = mKey + '-' + String(d).padStart(2, '0'), list = (tag[key] || []).sort((a, b) => a.typ === 'pay' ? -1 : 1);
+    h += `<div class="day${key === heute ? ' today' : ''}" role="gridcell" aria-label="${d}. ${MONL[first.getMonth()]}${list.length ? ': ' + list.map((x) => (x.typ === 'pay' ? 'Zahlung ' : 'Ex-Tag ') + x.ev.name).join(', ') : ''}"><span class="dn">${d}</span>
+      ${list.map((x) => `<span class="ev ${x.typ}${x.ev.geschaetzt ? ' est' : ''}" title="${esc((x.typ === 'pay' ? 'Zahlung ' : 'Ex-Tag ') + x.ev.name + ': ca. ' + eur(x.ev.betrag) + ' netto' + (x.ev.geschaetzt ? ' (geschätzt)' : ''))}">${x.typ === 'pay' ? esc(eur(x.ev.betrag).replace(/\s?€/, '') + ' ' + x.ev.name) : 'Ex ' + esc(x.ev.name)}</span>`).join('')}</div>`;
+  }
+  $('calGrid').innerHTML = h;
+  const rows = Object.keys(tag).sort().flatMap((d) => tag[d].map((x) => ({ d, ...x })));
+  $('calList').innerHTML = rows.length ? rows.map((r) => {
+    const wd = WD[(new Date(r.d + 'T12:00:00').getDay() + 6) % 7];
+    const sub = r.typ === 'pay' ? 'Zahltag' + (r.ev.ex ? ' · Ex-Tag ' + fmtD(r.ev.ex) : '') : 'Ex-Tag · Zahlung ' + (r.ev.zahlung ? fmtD(r.ev.zahlung) : 'offen');
+    const je = r.ev.jeAktie ? ' · ' + String(r.ev.jeAktie).replace('.', ',') + ' ' + r.ev.waehrung + ' je Aktie' : '';
+    return `<div class="evrow"><span class="mono" style="font-size:12px;color:var(--mu)">${wd} ${fmtD(r.d).slice(0, 6)}</span>
+      <span style="min-width:0"><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ev.name)}</span><span style="font-size:11.5px;color:var(--mu)">${sub}${je}${r.ev.geschaetzt ? ' · <i>geschätzt</i>' : ''}</span></span>
+      <span class="mono" style="font-weight:700;${r.typ === 'pay' ? 'color:var(--v-violet)' : 'color:var(--mu);font-weight:500'}">${r.typ === 'pay' ? '' : '≈ '}${eur(r.ev.betrag)}</span></div>`;
+  }).join('') : `<p class="muted" style="margin:0">Keine Ex- oder Zahltage in ${MONL[first.getMonth()]}.</p>`;
+  const w = (state.settings && state.settings.werte) || {};
+  $('calModus').value = w.dividenden_hinweise || 'beide'; $('calVorlauf').value = String(w.dividenden_vorlauf_tage || 3); if (!$('calVorlauf').value) $('calVorlauf').value = '3';
+  const abruf = k.abruf ? new Date(k.abruf).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : null;
+  $('calInfo').innerHTML = (k.hinweis ? esc(k.hinweis) + ' ' : '')
+    + 'Angekündigte Termine kommen für US-gelistete Aktien von der öffentlichen Nasdaq-Seite (inoffiziell)' + (abruf ? ', zuletzt abgerufen am ' + esc(abruf) : ', noch nicht abgerufen') + '. '
+    + 'Alles andere ist aus deinen Zahlungen der letzten 12 Monate hochgerechnet und kursiv markiert. Beträge netto nach Quellensteuer, USD in EUR zum Kurs ' + String(k.fx || '').replace('.', ',') + '.'
+    + (k.fehler ? ` <span style="color:var(--v-amber)">Letzter Abruf mit Fehlern: ${esc(k.fehler)}</span>` : '');
+}
+
+function rbZiele() {
+  if (!dx.ziele) { dx.ziele = {}; (dx.data.rebalancing.branchen || []).forEach((b) => { if (b.ziel !== null) dx.ziele[b.branche] = b.ziel; }); }
+  return dx.ziele;
+}
+function renderRebalancing() {
+  const r = dx.data && dx.data.rebalancing;
+  if (!r) { $('rbList').innerHTML = '<p class="muted">Noch kein Depot-Import.</p>'; return; }
+  const z = rbZiele(), extra = Object.keys(z).filter((b) => !r.branchen.some((x) => x.branche === b));
+  const br = r.branchen.concat(extra.map((b) => ({ branche: b, wert: 0, ist: 0, ziel: z[b] })));
+  const max = Math.max(...br.map((b) => Math.max(b.ist, z[b.branche] || 0)), 10) * 1.1;
+  $('rbList').innerHTML = br.map((b) => {
+    const zi = z[b.branche], diff = zi !== undefined ? b.ist - zi : null;
+    return `<div class="rb"><span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600">${esc(b.branche)}</span><span style="font-size:11.5px;color:var(--mu)">${pct1(b.ist)} · ${eur(b.wert).replace(/,\d\d/, '')}${diff !== null && Math.abs(diff) >= 2 ? ` · <span style="color:${diff > 0 ? 'var(--v-orange)' : 'var(--v-blue)'}">${diff > 0 ? '+' : '−'}${pct1(Math.abs(diff))}</span>` : ''}</span></span>
+      <svg class="rbbar" viewBox="0 0 100 16" preserveAspectRatio="none" style="width:100%;height:16px;display:block" role="img" aria-label="${esc(b.branche)}: Ist ${pct1(b.ist)}${zi !== undefined ? ', Ziel ' + pct1(zi) : ''}"><rect width="100" height="16" rx="4" fill="var(--line2)"/><rect width="${(b.ist / max * 100).toFixed(1)}" height="16" rx="4" fill="#00a888"/>${zi !== undefined ? `<rect x="${Math.min(99.4, zi / max * 100).toFixed(1)}" y="0" width="0.6" height="16" fill="var(--tx-strong)"/>` : ''}</svg>
+      <label style="display:flex;align-items:center;gap:4px"><input class="inp" type="number" min="0" max="100" step="1" data-rb-ziel="${esc(b.branche)}" value="${zi !== undefined ? esc(zi) : ''}" placeholder="Ziel" aria-label="Ziel ${esc(b.branche)} in Prozent" style="height:38px;padding:0 6px;text-align:right"><span class="muted">%</span></label></div>`;
+  }).join('') + '<div class="legend" style="margin-top:8px"><span><i class="sw" style="background:#00a888"></i>Ist-Anteil</span><span><i class="sw" style="width:2px;background:var(--tx-strong)"></i>Ziel</span></div>';
+  const frei = r.branchenListe.filter((b) => !br.some((x) => x.branche === b));
+  $('rbAdd').innerHTML = '<option value="">+ Branche hinzufügen</option>' + frei.map((b) => `<option>${esc(b)}</option>`).join('');
+  $('rbPos').innerHTML = r.positionen.slice().sort((a, b) => b.einstand - a.einstand).map((p) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line2)">
+    <span style="min-width:0;font-size:13px"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><span style="font-size:11px;color:var(--mu2)">${eur(p.einstand)}</span></span>
+    <select class="inp" data-rb-isin="${esc(p.isin)}" data-ticker="${esc(p.ticker || '')}" style="height:38px" aria-label="Branche ${esc(p.name)}">${r.branchenListe.map((b) => `<option ${b === p.branche ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>`).join('');
+  rbUpdate();
+}
+function rbUpdate() {
+  const r = dx.data.rebalancing, z = rbZiele();
+  const sum = Object.values(z).reduce((s, v) => s + (+v || 0), 0);
+  $('rbZielSum').innerHTML = Object.keys(z).length ? `Summe Ziele <strong class="mono" style="color:${Math.abs(sum - 100) < 0.5 ? 'var(--v-green)' : 'var(--v-amber)'}">${pct1(sum)}</strong>${Math.abs(sum - 100) < 0.5 ? '' : ' (soll 100 %)'}` : '<span class="muted">Noch keine Ziele</span>';
+  const X = Math.max(0, +$('rbBetrag').value || 0), box = $('rbVorschlag');
+  if (!Object.keys(z).length) { box.innerHTML = '<p class="muted" style="margin:0;line-height:1.5">Trag links deine Ziel-Anteile ein, dann rechne ich aus, wie du den Betrag aufteilst, um näher ans Ziel zu kommen.</p>'; return; }
+  const neu = r.summe + X, wert = {};
+  r.branchen.forEach((b) => { wert[b.branche] = b.wert; });
+  const gaps = Object.keys(z).map((b) => ({ b, gap: Math.max(0, neu * (+z[b] || 0) / 100 - (wert[b] || 0)) })).filter((g) => g.gap > 0.5);
+  const tot = gaps.reduce((s, g) => s + g.gap, 0);
+  if (!tot || !X) { box.innerHTML = '<p class="muted" style="margin:0">Dein Depot liegt schon auf Ziel. Verteil den Betrag nach deinen Ziel-Anteilen.</p>'; return; }
+  const alloc = gaps.map((g) => ({ ...g, v: tot > X ? g.gap / tot * X : g.gap })).sort((a, b) => b.v - a.v);
+  const rest = X - alloc.reduce((s, a) => s + a.v, 0);
+  box.innerHTML = alloc.map((a) => {
+    const bsp = r.positionen.filter((p) => p.branche === a.b).sort((x, y) => x.einstand - y.einstand).slice(0, 2).map((p) => p.name);
+    return `<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2)"><span style="min-width:0"><span style="display:block;font-size:13.5px;font-weight:600">${esc(a.b)}</span><span style="font-size:11.5px;color:var(--mu)">${bsp.length ? 'z. B. ' + esc(bsp.join(', ')) : 'noch keine Position'}</span></span><span class="mono" style="font-weight:700;color:var(--v-blue)">${eur(Math.round(a.v))}</span></div>`;
+  }).join('') + (rest > 1 ? `<p class="muted" style="margin:6px 0 0">Rest ${eur(Math.round(rest))} nach deinen Ziel-Anteilen verteilen.</p>` : '')
+    + '<p class="muted" style="margin:8px 0 0;font-size:11.5px;line-height:1.5">Rechenhilfe auf Basis der Einstandswerte, keine Anlageberatung.</p>';
+}
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.rbZiel !== undefined) { const z = rbZiele(); if (t.value === '') delete z[t.dataset.rbZiel]; else z[t.dataset.rbZiel] = +t.value; rbUpdate(); }
+  else if (t.id === 'rbBetrag' && dx.data) rbUpdate();
+});
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.rbIsin) {
+    api.depotSaveMeta(t.dataset.rbIsin, { branche: t.value, ticker: t.dataset.ticker }).then((d) => { const z = dx.ziele; dx.data = d; dx.ziele = z; renderRebalancing(); toast('Branche gespeichert'); }).catch((err) => toast('Fehler: ' + (err.message || err)));
+  } else if (t.id === 'rbAdd' && t.value) { rbZiele()[t.value] = 0; renderRebalancing(); }
+  else if (t.id === 'calModus' || t.id === 'calVorlauf') {
+    const w = t.id === 'calModus' ? { dividenden_hinweise: t.value } : { dividenden_vorlauf_tage: t.value };
+    api.saveEinstellungen(w).then((s) => { state.settings = s; renderSettings(); toast('Gespeichert'); return api.hinweise(); }).then((h) => { state.hinweise = h; renderHinweise(); }).catch((err) => toast('Fehler: ' + (err.message || err)));
+  }
+});
+$('rbSave').addEventListener('click', () => {
+  const z = rbZiele(), liste = Object.keys(z).filter((b) => z[b] > 0).map((b) => ({ branche: b, ziel: z[b] }));
+  const b = $('rbSave'); b.disabled = true;
+  api.depotSaveZiele(liste).then((d) => { dx.data = d; dx.ziele = null; renderRebalancing(); toast('Ziele gespeichert'); }).catch((err) => toast('Fehler: ' + (err.message || err))).finally(() => { b.disabled = false; });
+});
+$('calPrev').addEventListener('click', () => { dx.offset = Math.max(0, dx.offset - 1); renderKalender(); });
+$('calNext').addEventListener('click', () => { dx.offset = Math.min(12, dx.offset + 1); renderKalender(); });
+$('calRefresh').addEventListener('click', async () => {
+  const b = $('calRefresh'); b.disabled = true; b.textContent = 'Rufe Termine ab …';
+  try {
+    const z = dx.ziele; dx.data = await api.dividendenAktualisieren(); dx.ziele = z; renderDepotExtras();
+    const a = dx.data.abruf || {}; toast(a.fehler && a.fehler.length ? 'Teilweise aktualisiert (' + a.fehler.length + ' Fehler)' : (a.termine || 0) + ' Termine aktualisiert');
+    api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
+  } catch (err) { toast('Abruf fehlgeschlagen: ' + (err.message || err)); }
+  b.disabled = false; b.textContent = 'Termine aktualisieren';
+});
+
+/* ---------- Einkauf & Essen (REWE) ---------- */
+const EK_QUICK = [['Tofu natur', '4 Pck.', 'Protein'], ['Tempeh', '2 Pck.', 'Protein'], ['Sojaschnetzel', '1 Pck.', 'Protein'], ['Erbsenprotein-Pulver', '1 Dose', 'Protein'], ['Edamame TK', '1 Pck.', 'Protein'], ['Kidneybohnen (Dose)', '3 Dosen', 'Protein'], ['Vollkornbrot', '1 Laib', 'Basis'], ['Kartoffeln', '2,5 kg', 'Obst & Gemüse'], ['Spinat TK', '2 Pck.', 'Obst & Gemüse'], ['Beeren TK', '1 kg', 'Obst & Gemüse'], ['Walnüsse', '200 g', 'Basis'], ['Leinsamen geschrotet', '500 g', 'Basis']];
+let ek = { data: null, edit: null, del: null, busy: false };
+const reweSuche = (a) => 'https://www.rewe.de/shop/productList?search=' + encodeURIComponent(a);
+function loadEinkauf() {
+  if (ek.data) return renderEinkauf();
+  $('ekList').innerHTML = '<p class="muted">Lade Basis-Liste …</p>';
+  api.einkauf().then((d) => { ek.data = d; renderEinkauf(); }).catch((err) => toast('Einkauf laden fehlgeschlagen: ' + (err.message || err)));
+}
+async function ekCall(p, msg) {
+  if (ek.busy) return; ek.busy = true;
+  try { ek.data = await p; ek.edit = null; ek.del = null; renderEinkauf(); if (msg) toast(msg); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  ek.busy = false;
+}
+function ekFormHtml(a) {
+  return `<form id="ekF" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;background:var(--surf);border:1px solid var(--line3);border-radius:12px;padding:14px">
+    <label class="field" style="grid-column:span 2"><span class="lbl">Artikel</span><input class="inp" name="artikel" required maxlength="80" value="${esc(a.artikel || '')}"></label>
+    <label class="field"><span class="lbl">Menge</span><input class="inp" name="menge" maxlength="30" value="${esc(a.menge || '')}" placeholder="z. B. 2 Pck."></label>
+    <label class="field"><span class="lbl">Kategorie</span><input class="inp" name="kategorie" maxlength="40" list="ekKats" value="${esc(a.kategorie || 'Sonstiges')}"><datalist id="ekKats"><option value="Protein"><option value="Basis"><option value="Obst & Gemüse"><option value="Drogerie"><option value="Sonstiges"></datalist></label>
+    <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="submit">Speichern</button><button class="ghost plain" type="button" data-ek-cancel>Abbrechen</button></div></form>`;
+}
+function renderEinkauf() {
+  const d = ek.data; if (!d) return;
+  const s = d.status, n = d.liste.length;
+  const faellig = s.tage === null ? 'Noch nie bestellt' : s.tage < 0 ? 'seit ' + (-s.tage) + (s.tage === -1 ? ' Tag' : ' Tagen') + ' überfällig' : s.tage === 0 ? 'heute' : s.tage === 1 ? 'morgen' : 'in ' + s.tage + ' Tagen';
+  const rhy = { 7: 'wöchentlich', 14: 'alle 2 Wochen', 21: 'alle 3 Wochen', 28: 'alle 4 Wochen' }[s.rhythmus] || 'alle ' + s.rhythmus + ' Tage';
+  $('ekKpis').innerHTML = [
+    kpi(s.tage !== null && s.tage < 0 ? '#eb6263' : '#00a888', 'rgba(0,168,136,.22)', 'Nächste Bestellung', s.naechste ? fmtD(s.naechste).slice(0, 6) : '–', s.tage !== null && s.tage < 0 ? 'var(--v-red)' : 'var(--v-aqua)', esc(faellig) + ' · ' + rhy),
+    kpi('#338ced', 'rgba(51,140,237,.22)', 'Basis-Liste', n + (n === 1 ? ' Artikel' : ' Artikel'), 'var(--v-blue)', [...new Set(d.liste.map((a) => a.kategorie))].filter(Boolean).join(' · ') || 'leer'),
+    kpi('#9887ef', 'rgba(152,135,239,.26)', 'Zuletzt bestellt', s.letzte ? fmtD(s.letzte) : '–', 'var(--v-violet)', s.anzahl ? s.anzahl + (s.anzahl === 1 ? ' Bestellung erfasst' : ' Bestellungen erfasst') : 'Tippe nach der Bestellung auf „Bei REWE bestellt“')
+  ].join('');
+  $('ekCount').textContent = n + ' Artikel · jeder Artikel öffnet die passende Suche im REWE-Shop';
+  $('ekForm').innerHTML = ek.edit && ek.edit.neu ? ekFormHtml({}) : '';
+  const EDIT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+  $('ekList').innerHTML = n ? d.liste.map((a) => ek.edit && ek.edit.id === a.id ? ekFormHtml(a) : `<div class="ek">
+    <span style="min-width:0"><span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.artikel)}</span><span style="font-size:11.5px;color:var(--mu)">${esc([a.menge, a.kategorie].filter(Boolean).join(' · '))}</span></span>
+    <a class="chip" href="${reweSuche(a.artikel)}" target="_blank" rel="noopener" aria-label="${esc(a.artikel)} bei REWE suchen">Bei REWE suchen</a>
+    <button type="button" class="icon-btn" data-ek-edit="${esc(a.id)}" aria-label="${esc(a.artikel)} bearbeiten">${EDIT}</button>
+    <button type="button" class="icon-btn" data-ek-del="${esc(a.id)}" aria-label="${esc(a.artikel)} entfernen" style="${ek.del === a.id ? 'color:var(--v-red);width:auto;padding:0 8px;font-size:12px' : ''}">${ek.del === a.id ? 'Entfernen?' : '×'}</button></div>`).join('')
+    : '<p class="muted">Deine Basis-Liste ist leer. Füge unten Artikel hinzu.</p>';
+  const da = new Set(d.liste.map((a) => a.artikel.toLowerCase()));
+  $('ekQuick').innerHTML = EK_QUICK.map((q, i) => da.has(q[0].toLowerCase()) ? '' : `<button type="button" class="chip" data-ek-q="${i}" style="cursor:pointer">+ ${esc(q[0])}</button>`).join('');
+  $('ekRhythmus').value = String(s.rhythmus);
+  const done = s.letzte && s.letzte === new Date().toISOString().slice(0, 10);
+  $('ekDone').className = 'done-btn' + (done ? ' ok' : '');
+}
+function ekText() { return 'REWE Basis-Bestellung\n' + ek.data.liste.map((a) => '- ' + a.artikel + (a.menge ? ' (' + a.menge + ')' : '')).join('\n'); }
+async function ekCopy() {
+  const txt = ekText();
+  try { await navigator.clipboard.writeText(txt); return toast('Liste kopiert'); } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); toast(ok ? 'Liste kopiert' : 'Kopieren hier nicht erlaubt');
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-ek-edit],[data-ek-del],[data-ek-cancel],[data-ek-q],#ekAdd,#ekCopy,#ekDone');
+  if (!t || !ek.data) return;
+  if (t.id === 'ekAdd') { ek.edit = { neu: true }; renderEinkauf(); const f = $('ekF'); if (f) f.elements.artikel.focus(); }
+  else if (t.id === 'ekCopy') ekCopy();
+  else if (t.id === 'ekDone') ekCall(api.einkaufBestellt(), 'Bestellung vermerkt. Nächste Erinnerung in ' + ek.data.status.rhythmus + ' Tagen.');
+  else if (t.dataset.ekEdit) { ek.edit = { id: t.dataset.ekEdit }; ek.del = null; renderEinkauf(); }
+  else if (t.hasAttribute('data-ek-cancel')) { ek.edit = null; renderEinkauf(); }
+  else if (t.dataset.ekDel) { if (ek.del !== t.dataset.ekDel) { ek.del = t.dataset.ekDel; renderEinkauf(); } else ekCall(api.einkaufDelete(t.dataset.ekDel), 'Entfernt'); }
+  else if (t.dataset.ekQ) { const q = EK_QUICK[+t.dataset.ekQ]; ekCall(api.einkaufSave({ artikel: q[0], menge: q[1], kategorie: q[2] }), q[0] + ' hinzugefügt'); }
+});
+document.addEventListener('submit', (ev) => {
+  if (ev.target.id !== 'ekF') return;
+  ev.preventDefault();
+  const w = Object.fromEntries(new FormData(ev.target).entries());
+  ekCall(api.einkaufSave({ ...w, id: ek.edit && ek.edit.id }), 'Gespeichert');
+});
+$('ekRhythmus').addEventListener('change', () => {
+  api.saveEinstellungen({ einkauf_rhythmus_tage: $('ekRhythmus').value }).then((s) => { state.settings = s; renderSettings(); ek.data = null; loadEinkauf(); toast('Rhythmus gespeichert'); return api.hinweise(); }).then((h) => { state.hinweise = h; renderHinweise(); }).catch((err) => toast('Fehler: ' + (err.message || err)));
 });
 
 /* ---------- Start ---------- */
