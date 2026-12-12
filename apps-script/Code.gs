@@ -8,9 +8,16 @@
  * nachgebaut, das Frontend tauscht nur seinen API-Adapter.
  */
 
-// Die Datenbasis wird immer per ID geöffnet. So funktioniert das Skript auch,
-// wenn es an eine andere Tabelle gebunden oder eigenständig ist.
-var DB_ID = '1FkPBjQJoF7Yqtwoph4kldlglQ_H0ReAyewAH7Fso8_U';
+// Die Datenbasis wird immer per ID geöffnet (CONFIG.db in Config.gs).
+
+function include(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
+}
+
+/** Alles für den Start der App in einem Aufruf. */
+function api_bootstrap() {
+  return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen() };
+}
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index')
@@ -26,7 +33,7 @@ function doGet() {
 
 var db__ = null;
 function db_() {
-  return db__ || (db__ = SpreadsheetApp.openById(DB_ID));
+  return db__ || (db__ = SpreadsheetApp.openById(CONFIG.db));
 }
 
 function hasTable_(name) {

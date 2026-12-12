@@ -49,7 +49,7 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2935;border:1px solid rgba(255,255,255,.1);padding:12px 18px;border-radius:12px;font-size:14px;display:none;z-index:9}
 
 .app{display:flex;min-height:100vh}
-.side{position:sticky;top:0;height:100vh;width:240px;flex:none;background:#121119;border-right:1px solid #24232e;display:flex;flex-direction:column;gap:6px;padding:22px 14px;box-sizing:border-box;z-index:20;transition:transform .2s}
+.side{position:sticky;top:0;height:100vh;width:252px;flex:none;background:#121119;border-right:1px solid #24232e;display:flex;flex-direction:column;gap:4px;padding:22px 12px 14px;box-sizing:border-box;z-index:20;transition:transform .2s}
 .side .brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;font-weight:700;font-size:15px}
 .side .grp{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6d6c7c;padding:14px 12px 6px}
 .side a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#9a99a8;text-decoration:none;font-size:14px;font-weight:500}
@@ -57,6 +57,27 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
 .side a.on{background:rgba(51,140,237,.14);color:#cce3fd;box-shadow:inset 3px 0 0 #338ced}
 .side a .soon{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:.06em;color:#6d6c7c;text-transform:uppercase}
 .content{flex:1 1 auto;min-width:0}
+.side-scroll{flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px}
+.side details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6d6c7c;padding:14px 12px 6px;min-height:20px}
+.side details>summary::-webkit-details-marker{display:none}
+.side details>summary .dot{width:6px;height:6px;border-radius:50%}
+.side details>summary .chev{margin-left:auto;transition:transform .15s}
+.side details[open]>summary .chev{transform:rotate(90deg)}
+.side a.sub{min-height:40px;font-size:13.5px}
+.side a .bp{margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6d6c7c;border:1px solid #2e2d3a;border-radius:6px;padding:2px 5px}
+.side-bottom{border-top:1px solid #24232e;padding-top:8px;margin-top:6px}
+.bell{position:relative;width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:#17161f;color:#ececf1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.bell .badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:#eb6263;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 12px rgba(235,98,99,.6)}
+.panel{position:absolute;right:0;top:52px;width:min(380px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:#1a1923;border:1px solid rgba(255,255,255,.1);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);padding:8px;z-index:30}
+.hw{display:flex;gap:12px;padding:12px;border-radius:12px;text-decoration:none;color:#ececf1}
+.hw:hover{background:#22212c}
+.hw .ic{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:#1f1e29;border:1px solid #2a2935;font-size:12.5px;color:#dcdbe6;text-decoration:none}
+.chip:hover{border-color:#3a3948}
+.tag{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 7px}
+.tag.live{color:#7fe082;background:rgba(83,197,86,.14)}.tag.teil{color:#9cc8f7;background:rgba(51,140,237,.16)}.tag.blueprint{color:#b5b4c2;background:#24232e}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.fcard{background:#1b1a24;border:1px dashed #34333f;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .menu{display:none;width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#17161f;color:#ececf1;align-items:center;justify-content:center;cursor:pointer}
 .shade{display:none}
 .view[hidden]{display:none!important}
@@ -76,12 +97,8 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
 <div class="app">
 <aside class="side" id="side" aria-label="Navigation">
   <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#338ced"/><path d="M8 18l4-5 3 3 5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Lebens-Dashboard</div>
-  <div class="grp">Bereiche</div>
-  <a href="#finanzen" data-nav="finanzen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Finanzen</a>
-  <a href="#versicherungen" data-nav="versicherungen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Versicherungen</a>
-  <a href="#bauen" data-nav="bauen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M10 21v-6h4v6"/></svg>Bauen<span class="soon">bald</span></a>
-  <a href="#sport" data-nav="sport"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sport<span class="soon">bald</span></a>
-  <a href="#reisen" data-nav="reisen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-8-6 12-3-5z"/><path d="M13 15l-4 5"/></svg>Reisen<span class="soon">bald</span></a>
+  <nav class="side-scroll" id="sideNav" aria-label="Bereiche"></nav>
+  <div class="side-bottom" id="sideBottom"></div>
 </aside>
 <div class="shade" id="shade"></div>
 <div class="content">
@@ -98,11 +115,15 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
   <div style="display:flex;flex-wrap:wrap;gap:8px">
     <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#53c556"/></svg>Sparquote <strong id="pSpar" class="mono" style="color:#f4f4f8">–</strong></span>
     <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#338ced"/></svg>Vermögen <strong id="pVerm" class="mono" style="color:#f4f4f8">–</strong></span>
+    <div style="position:relative">
+      <button type="button" class="bell" id="bellBtn" aria-label="Hinweise" aria-expanded="false" aria-controls="bellPanel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellBadge" hidden>0</span></button>
+      <div class="panel" id="bellPanel" hidden></div>
+    </div>
   </div>
 </header>
 
 <main style="padding:20px 0 64px">
-<div class="view" data-view="finanzen" style="display:flex;flex-direction:column;gap:20px">
+<div class="view" data-view="cashflow" style="display:flex;flex-direction:column;gap:20px">
   <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
 
   <h2 class="sec">Erfassen &amp; Budget</h2>
@@ -142,18 +163,33 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
     <div class="card bar" style="--acc:#338ced;--glow:rgba(51,140,237,.3);flex:1 1 280px;display:flex;flex-direction:column;gap:14px" id="road"></div>
   </section>
 
-  <h2 class="sec">Struktur &amp; Dividenden</h2>
+  <h2 class="sec">Struktur</h2>
   <section class="row">
     <div class="card" style="--glow:rgba(231,102,36,.22);flex:1 1 400px;display:flex;flex-direction:column;gap:16px">
       <div><h2 class="ct">Wohin das Geld fließt</h2><div class="muted" style="margin-top:4px">Geplante Ausgaben pro Monat nach Gruppe</div></div>
       <div id="struktur" style="display:flex;flex-direction:column;gap:14px"></div>
     </div>
-    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 400px;display:flex;flex-direction:column;gap:16px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Dividenden netto pro Jahr</h2><span class="lbl" id="divSum"></span></div>
-      <div id="divChart" style="position:relative"></div>
-    </div>
-  </section>
+</section>
 
+  <h2 class="sec">Fixkosten</h2>
+  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Fixkosten &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
+    <div id="vertraege" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px"></div>
+  </section>
+  <div id="ext-cashflow"></div>
+</div>
+
+<div class="view" data-view="versicherungen" hidden style="display:flex;flex-direction:column;gap:20px">
+  <h2 class="sec">Versicherungen</h2>
+  <section class="kpis" id="versKpis"></section>
+  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:16px">
+    <h2 class="ct">Deine Policen</h2>
+    <div id="versTable"></div>
+    
+  </section>
+</div>
+
+<div class="view" data-view="aktien" hidden style="display:flex;flex-direction:column;gap:20px">
   <h2 class="sec">Depot · Trade Republic</h2>
   <section class="kpis" id="depotKpis" aria-label="Depot-Kennzahlen"></section>
   <section class="row">
@@ -172,35 +208,78 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
     </div>
   </section>
 
-  <h2 class="sec">Verträge</h2>
-  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:20px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Fixkosten &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
-    <div id="vertraege" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px"></div>
+
+  <h2 class="sec">Dividenden</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 400px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Dividenden netto pro Jahr</h2><span class="lbl" id="divSum"></span></div>
+      <div id="divChart" style="position:relative"></div>
+    </div>
+  </section>
+  <div id="ext-aktien"></div>
+</div>
+
+<div class="view" data-view="dashboard" hidden style="display:flex;flex-direction:column;gap:20px">
+  <section class="kpis" id="dashKpis" aria-label="Überblick"></section>
+  <section class="row">
+    <div class="card" style="--glow:rgba(235,98,99,.2);flex:1 1 420px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ct">Offene Hinweise</h2><span class="lbl" id="dashHwCount"></span></div>
+      <div id="dashHinweise" style="display:flex;flex-direction:column;gap:2px;margin:0 -12px"></div>
+    </div>
+    <div class="card" style="--glow:rgba(51,140,237,.2);flex:1 1 320px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Schnellaktionen</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="chip" href="#cashflow">Buchung erfassen</a>
+        <a class="chip" href="#aktien">Depot importieren</a>
+        <a class="chip" href="#versicherungen">Verträge ansehen</a>
+        <a class="chip" href="#einstellungen">Einstellungen</a>
+      </div>
+      <p class="muted" style="margin:0;line-height:1.5">Bald hier: heute fällige Aufgaben, nächste Termine und dein Trainingsplan für heute.</p>
+    </div>
+  </section>
+  <h2 class="sec">Bereiche</h2>
+  <section id="dashBereiche" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px"></section>
+</div>
+
+<div class="view" data-view="einstellungen" hidden style="display:flex;flex-direction:column;gap:20px">
+  <h2 class="sec">Einstellungen</h2>
+  <section class="row">
+    <form class="card" id="setForm" style="--glow:rgba(51,140,237,.2);flex:1 1 420px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Profil &amp; Familie</h2>
+      <label class="field"><span class="lbl">Dein Name</span><input class="inp" name="name" maxlength="60"></label>
+      <label class="field"><span class="lbl">Kinder (kommagetrennt)</span><input class="inp" name="kinder" placeholder="z. B. Mia, Paul" maxlength="200"></label>
+      <h2 class="ct" style="margin-top:10px">Hinweise</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+        <label class="field"><span class="lbl">Import-Warnung nach Tagen</span><input class="inp" type="number" min="7" name="import_warnung_tage"></label>
+        <label class="field"><span class="lbl">Snapshot-Hinweis nach Tagen</span><input class="inp" type="number" min="7" name="vermoegen_snapshot_tage"></label>
+        <label class="field"><span class="lbl">Budget-Warnung ab %</span><input class="inp" type="number" min="50" max="150" name="budget_warnung_prozent"></label>
+      </div>
+      <h2 class="ct" style="margin-top:10px">Push aufs Handy <span class="tag blueprint" style="vertical-align:middle">Blueprint</span></h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+        <label class="field"><span class="lbl">Kanal</span><select class="inp" name="benachrichtigung_kanal"><option value="keiner">Keiner</option><option value="telegram">Telegram-Bot</option><option value="ntfy">ntfy</option><option value="email">E-Mail</option></select></label>
+        <label class="field"><span class="lbl">Ziel (Chat-ID, Topic, Mail)</span><input class="inp" name="benachrichtigung_ziel" maxlength="200"></label>
+      </div>
+      <button class="btn" type="submit" id="setSave">Einstellungen speichern</button>
+    </form>
+    <div class="card" style="--glow:rgba(0,168,136,.2);flex:1 1 320px;display:flex;flex-direction:column;gap:12px">
+      <h2 class="ct">Datenquellen</h2>
+      <div id="setOrdner" style="display:flex;flex-direction:column;gap:8px"></div>
+      <p class="muted" style="margin:0;line-height:1.5">Alle Daten liegen im Drive-Ordner „Dashboard“. Die Struktur entspricht dem späteren NAS-Verzeichnis.</p>
+      <h2 class="ct" style="margin-top:8px">Geplant</h2>
+      <ul class="muted" style="margin:0;padding-left:18px;line-height:1.7"><li>KI-API-Schlüssel für Assistent und Alternativen-Suche</li><li>Google-Kalender-Verknüpfung</li><li>Design: Akzentfarbe, Dichte</li><li>Export und NAS-Umzug</li></ul>
+    </div>
   </section>
 </div>
 
-<div class="view" data-view="versicherungen" hidden style="display:flex;flex-direction:column;gap:20px">
-  <h2 class="sec">Versicherungen</h2>
-  <section class="kpis" id="versKpis"></section>
-  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:16px">
-    <h2 class="ct">Deine Policen</h2>
-    <div id="versTable"></div>
-    <p class="muted" style="margin:0;line-height:1.5">Dieser Bereich wird als Nächstes ausgebaut, zum Beispiel mit Kündigungsfristen, Deckungssummen und Dokumenten.</p>
-  </section>
-</div>
+<div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
-<div class="view" data-view="bauen" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
-  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Bauen</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
-<div class="view" data-view="sport" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
-  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Sport</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
-<div class="view" data-view="reisen" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
-  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Reisen</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
 </main>
 </div>
 </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<?!= include('Modules'); ?>
 <script>
 /* ---------- API-Adapter: einzige Stelle, die das Backend kennt ---------- */
 const api = (() => {
@@ -210,7 +289,10 @@ const api = (() => {
     dashboard: (monat) => call('api_financeDashboard', monat),
     addBuchung: (b) => call('api_addBuchung', b),
     deleteBuchung: (id, monat) => call('api_deleteBuchung', id, monat),
-    importTradeRepublic: () => call('api_importTradeRepublic')
+    importTradeRepublic: () => call('api_importTradeRepublic'),
+    bootstrap: () => call('api_bootstrap'),
+    hinweise: () => call('api_hinweise'),
+    saveEinstellungen: (w) => call('api_saveEinstellungen', w)
   };
   // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
 })();
@@ -224,14 +306,15 @@ const MONL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','S
 const monatTxt = (m) => MONL[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 const toast = (t) => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 3500); };
 
-let state = { data: null, typ: 'Ausgabe', monat: new Date().toISOString().slice(0, 7) };
+let state = { data: null, hinweise: [], settings: null, typ: 'Ausgabe', monat: new Date().toISOString().slice(0, 7) };
 
 /* ---------- Uhr ---------- */
 function tick() {
   const d = new Date(), h = d.getHours();
   $('uhr').textContent = String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   $('datum').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('gruss').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend') + ', Ben';
+  const name = (state.settings && state.settings.werte.name) || 'Ben';
+  $('gruss').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend') + ', ' + name;
 }
 
 /* ---------- Rendering ---------- */
@@ -296,12 +379,13 @@ function render() {
   renderDividenden(d.dividenden);
   renderVertraege(d.vertraege);
   renderDepot(d.depot);
+  renderDashboard();
 }
 
 function renderDepot(dp) {
   if (!dp) {
     $('depotKpis').innerHTML = '';
-    $('importInfo').textContent = 'Noch kein Import. Lege den Transaktionsexport in den Drive-Ordner „Lebensdashboard Import/Trade Republic“.';
+    $('importInfo').textContent = 'Noch kein Import. Lege den Transaktionsexport in den Drive-Ordner „Dashboard/importe/traderepublic“.';
     $('posBody').innerHTML = ''; $('posFoot').innerHTML = ''; $('divMonChart').innerHTML = '';
     return;
   }
@@ -323,21 +407,142 @@ function renderDepot(dp) {
       return `<rect x="${x + 4}" y="${172 - h}" width="20" height="${Math.max(h, 0)}" rx="4" fill="#9887ef"><title>${MONL[i]}: ${eur(v)}</title></rect><text x="${x + 14}" y="190" text-anchor="middle" font-size="10" fill="#9a99a8">${MON[i].slice(0, 1)}</text>`; }).join('')}</svg>`;
 }
 
-/* ---------- Navigation ---------- */
-function route() {
-  const v = (location.hash || '#finanzen').slice(1);
-  document.querySelectorAll('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
-  document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === v; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
-  window.scrollTo(0, 0);
+/* ---------- Navigation & Module ---------- */
+const svg = (k, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ''}</svg>`;
+const slug = (t) => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const STATUS_TXT = { live: 'Live', teil: 'Teilweise', blueprint: 'Blueprint' };
+
+function moduleList() {
+  const kinder = ((state.settings && state.settings.werte.kinder) || '').split(',').map((k) => k.trim()).filter(Boolean);
+  const out = [];
+  MODULES.forEach((m) => {
+    if (!m.perChild) return out.push(m);
+    if (!kinder.length) out.push({ ...m, id: 'kind', title: 'Kind hinzufügen', summary: 'Trag die Namen deiner Kinder in den Einstellungen ein, dann bekommt jedes eine eigene Seite.' });
+    kinder.forEach((k) => out.push({ ...m, id: 'kind-' + slug(k), title: k, summary: 'Alles rund um ' + k + '.' }));
+  });
+  return out;
 }
+
+function buildNav() {
+  const mods = moduleList(), cur = (location.hash || '#dashboard').slice(1);
+  const link = (id, title, icon, cls, badge) => `<a href="#${id}" data-nav="${id}" class="${cls || ''}">${svg(icon)}<span>${esc(title)}</span>${badge || ''}</a>`;
+  let h = link('dashboard', 'Dashboard', 'dash');
+  GROUPS.forEach((g) => {
+    const gm = mods.filter((m) => m.group === g.id);
+    const open = g.id === 'finanzen' || gm.some((m) => m.id === cur);
+    h += `<details ${open ? 'open' : ''}><summary><span class="dot" style="background:${g.acc}"></span>${esc(g.title)}<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>`
+      + gm.map((m) => link(m.id, m.title, m.icon, 'sub', m.status === 'blueprint' ? '<span class="bp">Plan</span>' : '')).join('') + '</details>';
+  });
+  $('sideNav').innerHTML = h;
+  $('sideBottom').innerHTML = link('einstellungen', 'Einstellungen', 'gear');
+}
+
+function featureCards(m) {
+  return `<div class="feat">${m.features.map((f) => `<div class="fcard"><span style="font-size:14px;font-weight:600;color:#f4f4f8">${esc(f.t)}</span><span class="muted" style="line-height:1.5">${esc(f.d)}</span></div>`).join('')}</div>`;
+}
+
+function renderBlueprint(m) {
+  const g = GROUPS.find((x) => x.id === m.group);
+  $('bpView').innerHTML = `<h2 class="sec">${esc(g.title)} · ${esc(m.title)}</h2>
+    <section class="card" style="--glow:${g.acc}33;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <span style="width:44px;height:44px;border-radius:12px;background:${g.acc}22;color:${g.acc};display:flex;align-items:center;justify-content:center">${svg(m.icon, 22)}</span>
+        <div style="flex:1 1 240px"><h2 class="ct" style="font-size:20px">${esc(m.title)}</h2><div class="muted" style="margin-top:4px;line-height:1.5">${esc(m.summary)}</div></div>
+        <span class="tag blueprint">Blueprint</span>
+      </div>
+      <div class="lbl">Geplante Funktionen</div>${featureCards(m)}
+      ${m.id === 'kind' ? '<a class="chip" href="#einstellungen" style="align-self:flex-start">Zu den Einstellungen</a>' : ''}
+    </section>`;
+}
+
+function renderExtensions() {
+  ['cashflow', 'aktien', 'versicherungen'].forEach((id) => {
+    const m = MODULES.find((x) => x.id === id), el = $('ext-' + id);
+    if (m && el) el.innerHTML = `<h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(m)}`;
+  });
+}
+
+function hinweisRow(h) {
+  const st = { dringend: ['#eb6263', 'Dringend', '<path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/>'], warnung: ['#f2a600', 'Warnung', '<path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/>'], info: ['#338ced', 'Info', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'] }[h.stufe] || [];
+  return `<a class="hw" href="${esc(h.link || '#dashboard')}"><span class="ic" style="background:${st[0]}22;color:${st[0]}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${st[2]}</svg></span>
+    <span style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font-size:14px;font-weight:600">${esc(h.titel)}</span><span style="font-size:12.5px;color:#9a99a8;line-height:1.45">${esc(h.text)}</span>
+    <span style="font-size:11px;color:#7d7c8c"><span style="color:${st[0]};font-weight:600">${st[1]}</span> · ${esc(h.bereich)}${h.faellig ? ' · fällig ' + esc(h.faellig) : ''}</span></span></a>`;
+}
+
+function renderHinweise() {
+  const hw = state.hinweise || [];
+  const badge = $('bellBadge'); badge.hidden = !hw.length; badge.textContent = hw.length;
+  $('bellBtn').setAttribute('aria-label', hw.length + ' Hinweise');
+  const list = hw.length ? hw.map(hinweisRow).join('') : '<p class="muted" style="padding:14px;margin:0">Alles erledigt. Keine offenen Hinweise.</p>';
+  $('bellPanel').innerHTML = `<div class="lbl" style="padding:10px 12px 6px">Hinweise</div>${list}`;
+  $('dashHinweise').innerHTML = list; $('dashHwCount').textContent = hw.length ? hw.length + ' offen' : '';
+}
+
+function renderDashboard() {
+  const d = state.data; if (!d) return;
+  const v = d.vermoegen.reihe, last = v.length ? v[v.length - 1] : null, dp = d.depot;
+  const live = MODULES.filter((m) => m.status !== 'blueprint').length;
+  $('dashKpis').innerHTML = [
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Vermögen', last ? eur(last.gesamt).replace(',00', '') : '–', '#9cc8f7', last ? 'Stand ' + monatTxt(last.monat) : 'Noch kein Snapshot', last ? Math.min(1, last.gesamt / 100000) : null),
+    kpi('#53c556', 'rgba(83,197,86,.22)', 'Überschuss / Monat', eur(d.plan.ueberschuss), '#7fe082', 'Sparquote ' + (d.plan.sparquote * 100).toFixed(1).replace('.', ',') + ' %'),
+    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Dividenden ' + new Date().getFullYear(), dp ? eur(dp.dividendenJahr) : '–', '#c3b8ff', dp ? dp.positionen.length + ' Positionen im Depot' : 'Depot noch nicht importiert'),
+    kpi('#f2a600', 'rgba(242,166,0,.22)', 'Module', live + ' / ' + MODULES.length, '#f2c46b', 'live, der Rest ist als Blueprint vorbereitet', live / MODULES.length)
+  ].join('');
+  const mods = moduleList();
+  $('dashBereiche').innerHTML = GROUPS.map((g) => {
+    const gm = mods.filter((m) => m.group === g.id);
+    return `<div class="card bar" style="--acc:${g.acc};--glow:${g.acc}33;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:8px;height:8px;border-radius:50%;background:${g.acc}"></span><h2 class="ct">${esc(g.title)}</h2>
+      <span class="lbl" style="margin-left:auto">${gm.filter((m) => m.status !== 'blueprint').length} / ${gm.length} live</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${gm.map((m) => `<a class="chip" href="#${m.id}">${svg(m.icon, 14)}${esc(m.title)}${m.status === 'blueprint' ? '' : ' <span class="tag ' + m.status + '">' + STATUS_TXT[m.status] + '</span>'}</a>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function renderSettings() {
+  const s = state.settings; if (!s) return;
+  const f = $('setForm');
+  Object.keys(s.werte).forEach((k) => { if (f.elements[k]) f.elements[k].value = s.werte[k]; });
+  const names = { root: 'Dashboard (Hauptordner)', daten: 'daten', importe_traderepublic: 'importe/traderepublic', importe_n26: 'importe/n26', dokumente: 'dokumente', archiv: 'archiv', backups: 'backups' };
+  $('setOrdner').innerHTML = Object.keys(names).filter((k) => s.ordner[k]).map((k) => `<a class="chip" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${encodeURIComponent(s.ordner[k])}">${svg('folder', 14)}${esc(names[k])}</a>`).join('')
+    + `<a class="chip" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.db)}/edit">${svg('chart', 14)}Datenbank (Lebensdashboard-DB)</a>`;
+}
+
+function route() {
+  let v = (location.hash || '#dashboard').slice(1);
+  const mod = moduleList().find((m) => m.id === v);
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen'];
+  if (!fixed.includes(v)) {
+    if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
+  }
+  document.querySelectorAll('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
+  const cur = (location.hash || '#dashboard').slice(1);
+  document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
+  closeBell(); window.scrollTo(0, 0);
+}
+function closeBell() { $('bellPanel').hidden = true; $('bellBtn').setAttribute('aria-expanded', 'false'); }
 window.addEventListener('hashchange', route);
 $('menuBtn').addEventListener('click', () => { const o = document.body.classList.toggle('nav-open'); $('menuBtn').setAttribute('aria-expanded', o); });
 $('shade').addEventListener('click', () => document.body.classList.remove('nav-open'));
+$('bellBtn').addEventListener('click', (e) => { e.stopPropagation(); const p = $('bellPanel'); p.hidden = !p.hidden; $('bellBtn').setAttribute('aria-expanded', !p.hidden); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#bellPanel')) closeBell(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBell(); document.body.classList.remove('nav-open'); } });
+$('setForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const b = $('setSave'), f = e.target, w = {};
+  Array.from(f.elements).forEach((el) => { if (el.name) w[el.name] = el.value; });
+  b.disabled = true; b.textContent = 'Speichere …';
+  try {
+    state.settings = await api.saveEinstellungen(w); state.hinweise = await api.hinweise();
+    buildNav(); renderSettings(); renderHinweise(); renderDashboard(); tick(); route(); toast('Einstellungen gespeichert');
+  } catch (err) { toast('Fehler: ' + (err.message || err)); }
+  b.disabled = false; b.textContent = 'Einstellungen speichern';
+});
 $('importBtn').addEventListener('click', async () => {
   const b = $('importBtn'); b.disabled = true; b.textContent = 'Importiere …';
   try {
     state.data = await api.importTradeRepublic(); render();
+    api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
     const r = state.data.importErgebnis;
     toast(r.dateien ? r.neueTransaktionen + ' neue Transaktionen aus ' + r.dateien + (r.dateien === 1 ? ' Datei' : ' Dateien') : 'Keine neuen Dateien im Import-Ordner');
   } catch (err) { toast('Import fehlgeschlagen: ' + (err.message || err)); }
@@ -433,6 +638,7 @@ $('form').addEventListener('submit', async (e) => {
   try {
     state.data = await api.addBuchung({ datum: $('fDatum').value, typ: state.typ, betrag: $('fBetrag').value, kategorie: $('fKat').value, notiz: $('fNotiz').value });
     $('fBetrag').value = ''; $('fNotiz').value = ''; render(); toast('Buchung gespeichert');
+    api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
   } catch (err) { toast('Fehler: ' + (err.message || err)); }
   btn.disabled = false; btn.textContent = 'Buchung speichern';
 });
@@ -444,9 +650,12 @@ $('liste').addEventListener('click', async (e) => {
 });
 
 /* ---------- Start ---------- */
-route(); tick(); setInterval(tick, 15000);
+buildNav(); renderExtensions(); route(); tick(); setInterval(tick, 15000);
 $('fDatum').value = new Date().toISOString().slice(0, 10);
-api.dashboard(state.monat).then((d) => { state.data = d; render(); }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
+api.bootstrap().then((b) => {
+  state.data = b.finanzen; state.hinweise = b.hinweise; state.settings = b.einstellungen;
+  buildNav(); route(); render(); renderHinweise(); renderSettings(); tick();
+}).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
 </script>
 </body>
 </html>

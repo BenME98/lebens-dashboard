@@ -2,7 +2,7 @@
  * Trade-Republic-Import (halbautomatisch)
  *
  * Ablauf: Transaktionsexport in der Trade-Republic-App erzeugen und die CSV in den
- * Drive-Ordner "Lebensdashboard Import/Trade Republic" legen. importTradeRepublic()
+ * Drive-Ordner "Dashboard/importe/traderepublic" legen. importTradeRepublic()
  * läuft täglich per Trigger (einmalig setupTrigger() ausführen) oder über den Button
  * im Dashboard. Doppelte Transaktionen werden über transaction_id erkannt,
  * verarbeitete Dateien landen im Unterordner "verarbeitet".
@@ -11,18 +11,9 @@
  *   depot_positionen, depot_dividenden; Kennzahlen in meta (tr_*).
  */
 
-var TR_FOLDER_ID = '1hWV4M7r8ZF1sbQPl8FrQlFqkX9LS2fRt';
 var TR_COLUMNS = ['transaction_id', 'datetime', 'date', 'account_type', 'category', 'type', 'asset_class', 'name', 'symbol',
   'shares', 'price', 'amount', 'fee', 'tax', 'currency', 'original_amount', 'original_currency', 'fx_rate', 'description',
   'counterparty_name', 'counterparty_iban', 'payment_reference', 'mcc_code', 'importiert_am'];
-
-/** Einmalig im Apps-Script-Editor ausführen: legt den täglichen Import an. */
-function setupTrigger() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'importTradeRepublic') ScriptApp.deleteTrigger(t);
-  });
-  ScriptApp.newTrigger('importTradeRepublic').timeBased().everyDays(1).atHour(6).create();
-}
 
 /** Für den Button im Dashboard. */
 function api_importTradeRepublic() {
@@ -36,7 +27,7 @@ function importTradeRepublic() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var folder = DriveApp.getFolderById(TR_FOLDER_ID);
+    var folder = DriveApp.getFolderById(CONFIG.folders.importe_traderepublic);
     var done = subfolder_(folder, 'verarbeitet');
     var sheet = ensureSheet_('tr_transaktionen', TR_COLUMNS);
     var known = {};
