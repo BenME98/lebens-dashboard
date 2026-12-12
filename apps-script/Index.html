@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0c14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+
+body{margin:0;background:#0d0c14}
+a{color:#9cc8f7}a:hover{color:#cce3fd}
+.card{position:relative;overflow:hidden;background:#17161f;border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:22px;box-sizing:border-box;min-width:0}
+.card::after{content:"";position:absolute;top:-70px;right:-70px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,var(--glow,rgba(51,140,237,0.22)),transparent 70%);pointer-events:none}
+.card>*{position:relative;z-index:1}
+.bar{box-shadow:inset 0 -3px 0 var(--acc,#338ced)}
+.sec{margin:8px 0 -8px;font-size:11px;font-weight:600;letter-spacing:.14em;color:#7d7c8c;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.sec::after{content:"";flex:1;height:1px;background:#24232e}
+.lbl{font-size:11px;font-weight:600;color:#9a99a8;letter-spacing:.1em;text-transform:uppercase}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7d7c8c;padding:6px 0;border-bottom:1px solid #2a2935}
+.tc{padding:8px 0;border-bottom:1px solid #22212c;font-weight:400;text-align:left;color:#dcdbe6}
+.tf{padding:9px 0;font-weight:600;text-align:left;color:#ececf1}
+.inp{height:44px;border:1px solid #34333f;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:#0f0e16;color:#ececf1;box-sizing:border-box;width:100%;color-scheme:dark}
+.inp:focus{outline:2px solid #338ced;outline-offset:1px}
+.seg{height:36px;padding:0 14px;border-radius:8px;border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,sans-serif;color:#ececf1;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:0 24px}
+.row{display:flex;flex-wrap:wrap;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
+.muted{font-size:13px;color:#9a99a8}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#17161f;border:1px solid rgba(255,255,255,.07);font-size:13px;color:#dcdbe6}
+.nav a{flex:none;padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.07);color:#9a99a8;font-size:14px;text-decoration:none}
+.nav a.on{background:rgba(51,140,237,.16);border-color:rgba(51,140,237,.45);color:#cce3fd;font-weight:600}
+.btn{height:48px;border:0;border-radius:12px;background:#338ced;color:#fff;box-shadow:0 0 24px rgba(51,140,237,.35);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.field{display:flex;flex-direction:column;gap:6px}
+.bk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #22212c}
+.x{width:44px;height:44px;border:0;background:transparent;border-radius:8px;cursor:pointer;color:#9a99a8;display:flex;align-items:center;justify-content:center}
+.x:hover{background:#22212c}
+.tip{position:absolute;pointer-events:none;background:#2a2935;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 12px;font-size:11px;color:#b5b4c2;white-space:nowrap;transform:translate(-50%,-110%)}
+.tip b{display:block;font-size:15px;color:#f4f4f8}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2935;border:1px solid rgba(255,255,255,.1);padding:12px 18px;border-radius:12px;font-size:14px;display:none;z-index:9}
+@media (max-width:600px){.wrap{padding:0 14px}.clock{font-size:40px!important}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="padding:24px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px">
+  <div style="display:flex;align-items:baseline;gap:16px;flex:1 1 auto;flex-wrap:wrap">
+    <span id="uhr" class="mono clock" style="font-size:52px;font-weight:700;letter-spacing:-.03em;color:#f4f4f8;line-height:1">--:--</span>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span id="datum" style="font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#9a99a8"></span>
+      <span id="gruss" style="font-size:15px;color:#dcdbe6"></span>
+    </div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#53c556"/></svg>Sparquote <strong id="pSpar" class="mono" style="color:#f4f4f8">–</strong></span>
+    <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#338ced"/></svg>Vermögen <strong id="pVerm" class="mono" style="color:#f4f4f8">–</strong></span>
+  </div>
+  <nav class="nav" aria-label="Lebensbereiche" style="flex:1 1 100%;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+    <a href="#" class="on" aria-current="page">Finanzen</a><a href="#">Versicherungen</a><a href="#">Bauen</a><a href="#">Sport</a><a href="#">Reisen</a>
+  </nav>
+</header>
+
+<main style="padding:20px 0 64px;display:flex;flex-direction:column;gap:20px">
+  <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
+
+  <h2 class="sec">Erfassen &amp; Budget</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(51,140,237,.2);flex:1 1 520px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <h2 class="ct">Buchung erfassen</h2><span class="lbl">Fixkosten werden automatisch gebucht</span>
+      </div>
+      <div role="group" aria-label="Art der Buchung" style="display:inline-flex;gap:4px;background:#0f0e16;padding:4px;border-radius:10px;align-self:flex-start">
+        <button type="button" class="seg" data-typ="Ausgabe">Ausgabe</button>
+        <button type="button" class="seg" data-typ="Einnahme">Einnahme</button>
+      </div>
+      <form id="form" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+          <label class="field"><span class="lbl">Datum</span><input class="inp" type="date" id="fDatum" required></label>
+          <label class="field"><span class="lbl">Betrag (€)</span><input class="inp" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" id="fBetrag" required></label>
+          <label class="field"><span class="lbl">Kategorie</span><select class="inp" id="fKat"></select></label>
+        </div>
+        <label class="field"><span class="lbl">Notiz (optional)</span><input class="inp" type="text" maxlength="200" placeholder="z. B. Wocheneinkauf" id="fNotiz"></label>
+        <button class="btn" type="submit" id="fSave">Buchung speichern</button>
+      </form>
+      <div id="liste" style="border-top:1px solid #2a2935"></div>
+    </div>
+    <div class="card" style="--glow:rgba(226,77,139,.22);flex:1 1 340px;display:flex;flex-direction:column;gap:20px">
+      <div><h2 class="ct">Budget Soll gegen Ist</h2><div class="muted" id="budgetSub" style="margin-top:4px"></div></div>
+      <div id="budgets" style="display:flex;flex-direction:column;gap:20px"></div>
+      <div id="fixHinweis" style="margin-top:auto;padding:14px 16px;background:#1f1e29;border-radius:12px;font-size:13px;color:#c9c8d4;line-height:1.5"></div>
+    </div>
+  </section>
+
+  <h2 class="sec">Vermögen</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(51,140,237,.22);flex:999 1 560px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Vermögensentwicklung</h2><span class="lbl" id="vRange"></span></div>
+      <div id="vChart" style="position:relative"></div>
+    </div>
+    <div class="card bar" style="--acc:#338ced;--glow:rgba(51,140,237,.3);flex:1 1 280px;display:flex;flex-direction:column;gap:14px" id="road"></div>
+  </section>
+
+  <h2 class="sec">Struktur &amp; Dividenden</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(231,102,36,.22);flex:1 1 400px;display:flex;flex-direction:column;gap:16px">
+      <div><h2 class="ct">Wohin das Geld fließt</h2><div class="muted" style="margin-top:4px">Geplante Ausgaben pro Monat nach Gruppe</div></div>
+      <div id="struktur" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 400px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Dividenden netto pro Jahr</h2><span class="lbl" id="divSum"></span></div>
+      <div id="divChart" style="position:relative"></div>
+    </div>
+  </section>
+
+  <h2 class="sec">Verträge</h2>
+  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Verträge &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
+    <div id="vertraege" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px"></div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- API-Adapter: einzige Stelle, die das Backend kennt ---------- */
+const api = (() => {
+  const call = (fn, ...args) => new Promise((res, rej) =>
+    google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  return {
+    dashboard: (monat) => call('api_financeDashboard', monat),
+    addBuchung: (b) => call('api_addBuchung', b),
+    deleteBuchung: (id, monat) => call('api_deleteBuchung', id, monat)
+  };
+  // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
+})();
+
+/* ---------- Hilfen ---------- */
+const $ = (id) => document.getElementById(id);
+const eur = (v) => (v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const MONL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const monatTxt = (m) => MONL[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 3500); };
+
+let state = { data: null, typ: 'Ausgabe', monat: new Date().toISOString().slice(0, 7) };
+
+/* ---------- Uhr ---------- */
+function tick() {
+  const d = new Date(), h = d.getHours();
+  $('uhr').textContent = String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  $('datum').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('gruss').textContent = (h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend') + ', Ben';
+}
+
+/* ---------- Rendering ---------- */
+function kpi(acc, glow, label, val, valCol, sub, ring) {
+  let r = '';
+  if (ring != null) {
+    const c = 2 * Math.PI * 26, d = c * Math.max(0, Math.min(1, ring));
+    r = `<svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="${esc(label)}: ${(ring * 100).toFixed(1)} Prozent" style="flex:none"><circle cx="32" cy="32" r="26" fill="none" stroke="#2a2935" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="${acc}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${d.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`;
+  }
+  return `<div class="card bar" style="--acc:${acc};--glow:${glow};display:flex;align-items:center;gap:16px"><div style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-width:0"><span class="lbl" style="display:flex;align-items:center;gap:8px"><svg width="6" height="6" aria-hidden="true"><circle cx="3" cy="3" r="3" fill="${acc}"/></svg>${esc(label)}</span><span class="mono" style="font-size:28px;font-weight:700;letter-spacing:-.02em;color:${valCol}">${val}</span><span style="font-size:12px;color:#9a99a8;line-height:1.5">${sub}</span></div>${r}</div>`;
+}
+
+function render() {
+  const d = state.data, p = d.plan;
+  const ein = p.einnahmen.map((e) => esc(e.name) + ' ' + eur(e.betrag)).join(' · ');
+  const bud = p.budgets.map((b) => esc(b.kategorie) + ' ' + eur(b.betrag)).join(' · ');
+  $('kpis').innerHTML = [
+    kpi('#00a888', 'rgba(0,168,136,.25)', 'Einnahmen / Monat', eur(p.einnahmenSumme), '#4fd8b8', ein),
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Ausgaben / Monat', eur(p.ausgabenSumme), '#ff9a63', 'Fixkosten ' + eur(p.fixkosten) + ' · ' + bud),
+    kpi('#53c556', 'rgba(83,197,86,.22)', 'Überschuss / Monat', eur(p.ueberschuss), '#7fe082', 'Sparquote ' + (p.sparquote * 100).toFixed(1).replace('.', ',') + ' % · ' + eur(p.proTag) + ' pro Tag', p.sparquote),
+    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Ist-Überschuss ' + MONL[+d.monat.slice(5, 7) - 1], eur(d.ist.ueberschuss), '#c3b8ff',
+      d.ist.anzahl ? d.ist.anzahl + (d.ist.anzahl === 1 ? ' Buchung' : ' Buchungen') + ' · ' + eur(d.ist.variabel) + ' variabel' : 'Noch keine Buchungen, nur Fixkosten')
+  ].join('');
+  $('pSpar').textContent = (p.sparquote * 100).toFixed(1).replace('.', ',') + ' %';
+
+  // Formular
+  document.querySelectorAll('.seg').forEach((b) => {
+    const on = b.dataset.typ === state.typ;
+    b.style.cssText = on ? 'background:#338ced;color:#fff' : 'background:transparent;color:#9a99a8';
+    b.setAttribute('aria-pressed', on);
+  });
+  const kats = d.kategorien.filter((k) => k.typ === state.typ);
+  const sel = $('fKat'), cur = sel.value;
+  sel.innerHTML = kats.map((k) => `<option>${esc(k.name)}</option>`).join('');
+  if (kats.some((k) => k.name === cur)) sel.value = cur;
+
+  // Buchungsliste
+  $('liste').innerHTML = d.buchungen.length ? d.buchungen.map((b) => `
+    <div class="bk"><div style="display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0">
+      <span style="font-size:14px;font-weight:500">${esc(b.kategorie)}</span>
+      <span style="font-size:12px;color:#9a99a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(b.datum).split('-').reverse().join('.'))}${b.notiz ? ' · ' + esc(b.notiz) : ''}</span></div>
+      <span class="mono" style="font-size:14px;font-weight:700;color:${b.typ === 'Ausgabe' ? '#ececf1' : '#53c556'}">${b.typ === 'Ausgabe' ? '−' : '+'}${eur(+b.betrag)}</span>
+      <button type="button" class="x" data-del="${esc(b.id)}" aria-label="Buchung löschen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
+    : `<p style="margin:0;padding:18px 0 0;font-size:14px;color:#9a99a8">Noch keine Buchungen in ${esc(monatTxt(d.monat))}.</p>`;
+
+  // Budgets
+  $('budgetSub').textContent = 'Variable Ausgaben in ' + monatTxt(d.monat);
+  $('budgets').innerHTML = d.budgetStatus.map((g) => {
+    const over = g.soll > 0 ? g.ist > g.soll : g.ist > 0;
+    const pct = g.soll > 0 ? Math.min(100, g.ist / g.soll * 100) : (g.ist > 0 ? 100 : 0);
+    const status = g.soll === 0 ? ['Kein Budget festgelegt', '#9a99a8'] : over ? ['▲ ' + eur(g.ist - g.soll) + ' über Budget', '#ff8a8a'] : [eur(g.soll - g.ist) + ' übrig', '#53c556'];
+    return `<div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:14px;font-weight:500">${esc(g.kategorie)}</span>
+      <span style="font-size:13px;color:#9a99a8" class="mono"><strong style="color:#ececf1">${eur(g.ist)}</strong> von ${g.soll ? eur(g.soll) : '–'}</span></div>
+      <svg viewBox="0 0 100 8" preserveAspectRatio="none" style="width:100%;height:8px;display:block" role="img" aria-label="${esc(g.kategorie)}: ${eur(g.ist)} von ${eur(g.soll)}"><rect width="100" height="8" rx="4" fill="#2a2935"/><rect width="${pct.toFixed(1)}" height="8" rx="4" fill="${over && g.soll ? '#eb6263' : '#e24d8b'}"/></svg>
+      <span style="font-size:12px;font-weight:500;color:${status[1]}">${status[0]}</span></div>`;
+  }).join('');
+  $('fixHinweis').textContent = 'Fixkosten von ' + eur(p.fixkosten) + ' sind über deine Verträge eingeplant und zählen automatisch als Ist.';
+
+  renderVermoegen(d.vermoegen);
+  renderStruktur(d);
+  renderDividenden(d.dividenden);
+  renderVertraege(d.vertraege);
+}
+
+function renderVermoegen(v) {
+  const s = v.reihe; if (!s.length) return;
+  const last = s[s.length - 1];
+  $('pVerm').textContent = (last.gesamt / 1000).toFixed(1).replace('.', ',') + 'k €';
+  $('vRange').textContent = monatTxt(s[0].monat) + ' bis ' + monatTxt(last.monat);
+  const W = 800, H = 280, x0 = 56, x1 = 790, yT = 16, yB = 250;
+  const max = Math.ceil(Math.max(...s.map((r) => r.gesamt)) / 10000) * 10000 || 10000;
+  const X = (i) => x0 + i / Math.max(1, s.length - 1) * (x1 - x0), Y = (val) => yB - val / max * (yB - yT);
+  const path = 'M' + s.map((r, i) => X(i).toFixed(1) + ',' + Y(r.gesamt).toFixed(1)).join('L');
+  let grid = '';
+  for (let g = 0; g <= max; g += max / 4) grid += `<line x1="${x0}" x2="${x1}" y1="${Y(g)}" y2="${Y(g)}" stroke="${g ? '#2a2935' : '#474656'}"/><text x="48" y="${Y(g) + 4}" text-anchor="end" font-size="11" fill="#9a99a8">${g ? g / 1000 + 'k' : '0'}</text>`;
+  let years = '';
+  s.forEach((r, i) => { if (r.monat.endsWith('-01')) years += `<text x="${X(i)}" y="272" text-anchor="middle" font-size="11" fill="#9a99a8">${r.monat.slice(0, 4)}</text>`; });
+  $('vChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Vermögen von ${eur(s[0].gesamt)} auf ${eur(last.gesamt)}">${grid}${years}
+    <path d="${path}L${X(s.length - 1)},${yB}L${x0},${yB}Z" fill="#338ced" fill-opacity=".1"/><path d="${path}" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round"/>
+    <g id="vHov" style="display:none"><line id="vL" y1="12" y2="${yB}" stroke="#6d6c7c"/><circle id="vC" r="5" fill="#338ced" stroke="#17161f" stroke-width="2"/></g>
+    <rect id="vHit" x="${x0}" y="0" width="${x1 - x0}" height="${yB + 6}" fill="transparent"/></svg><div class="tip" id="vTip" style="display:none"></div>`;
+  const hit = $('vHit'), tip = $('vTip'), hov = $('vHov');
+  const move = (cx) => {
+    const r = hit.getBoundingClientRect(), f = Math.max(0, Math.min(1, (cx - r.left) / r.width)), i = Math.round(f * (s.length - 1));
+    $('vL').setAttribute('x1', X(i)); $('vL').setAttribute('x2', X(i)); $('vC').setAttribute('cx', X(i)); $('vC').setAttribute('cy', Y(s[i].gesamt));
+    hov.style.display = ''; tip.style.display = 'block';
+    const box = $('vChart').getBoundingClientRect(), sc = box.width / W;
+    tip.style.left = Math.min(box.width - 80, Math.max(80, X(i) * sc)) + 'px'; tip.style.top = (Y(s[i].gesamt) * sc - 8) + 'px';
+    tip.innerHTML = `<b>${eur(s[i].gesamt).replace(',00', '')}</b>${MON[+s[i].monat.slice(5, 7) - 1]} ${s[i].monat.slice(0, 4)} · Gesamtvermögen`;
+  };
+  hit.addEventListener('pointermove', (e) => move(e.clientX));
+  hit.addEventListener('pointerleave', () => { hov.style.display = 'none'; tip.style.display = 'none'; });
+
+  const pr = v.prognose, pct = Math.min(100, last.gesamt / 100000 * 100);
+  $('road').innerHTML = `<h2 class="ct">Road to 100k</h2><span class="mono" style="font-size:34px;font-weight:700;letter-spacing:-.02em">${eur(last.gesamt).replace(',00', '')}</span>
+    <svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block" role="img" aria-label="${pct.toFixed(1)} Prozent erreicht"><rect width="100" height="10" rx="5" fill="#2a2935"/><rect width="${pct.toFixed(1)}" height="10" rx="5" fill="#338ced"/></svg>
+    <span class="muted">${pct.toFixed(1).replace('.', ',')} % erreicht · Stand ${esc(monatTxt(last.monat))}</span>
+    ${pr ? `<div style="border-top:1px solid #2a2935;padding-top:14px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Prognose</span><span style="font-size:20px;font-weight:600">${esc(monatTxt(pr.monat))}</span><span class="muted" style="line-height:1.5">bei Ø +${eur(pr.rateProMonat).replace(',00', '')} pro Monat, dem Zuwachs der letzten 12 Monate</span></div>` : ''}`;
+}
+
+function renderStruktur(d) {
+  const items = d.vertraege.gruppen.map((g) => ({ name: g.name, v: g.summe })).concat(d.plan.budgets.map((b) => ({ name: b.kategorie, v: b.betrag }))).sort((a, b) => b.v - a.v);
+  const max = Math.max(...items.map((i) => i.v), 1);
+  $('struktur').innerHTML = items.map((i) => `<div style="display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 90px;align-items:center;gap:12px">
+    <span style="font-size:13px">${esc(i.name)}</span><svg viewBox="0 0 100 14" preserveAspectRatio="none" style="width:100%;height:14px;display:block" aria-hidden="true"><rect width="${(i.v / max * 100).toFixed(1)}" height="14" rx="4" fill="#e76624"/></svg>
+    <span class="mono" style="font-size:13px;font-weight:700;text-align:right">${eur(i.v)}</span></div>`).join('');
+}
+
+function renderDividenden(rows) {
+  if (!rows.length) return;
+  $('divSum').textContent = 'Summe ' + rows[0].jahr + '–' + rows[rows.length - 1].jahr + ': ' + eur(rows.reduce((s, r) => s + r.betrag, 0));
+  const max = Math.max(...rows.map((r) => r.betrag)) * 1.08, step = 440 / rows.length, bw = Math.min(56, step * .6);
+  $('divChart').innerHTML = `<svg viewBox="0 0 480 230" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Dividenden pro Jahr: ${rows.map((r) => r.jahr + ' ' + eur(r.betrag)).join(', ')}">
+    <line x1="20" x2="460" y1="196" y2="196" stroke="#474656"/>${rows.map((r, i) => { const h = r.betrag / max * 170, cx = 20 + step * (i + .5);
+      return `<rect x="${cx - bw / 2}" y="${196 - h}" width="${bw}" height="${h}" rx="4" fill="#9887ef"><title>${r.jahr}: ${eur(r.betrag)} (Ø ${eur(r.betrag / 12)} pro Monat)</title></rect>
+      <text x="${cx}" y="${188 - h}" text-anchor="middle" font-size="12" font-weight="600" fill="#ececf1">${eur(r.betrag)}</text><text x="${cx}" y="216" text-anchor="middle" font-size="12" fill="#9a99a8">${r.jahr}</text>`; }).join('')}</svg>`;
+}
+
+function renderVertraege(v) {
+  $('vtSum').textContent = eur(v.summe) + ' pro Monat · ' + eur(v.summe * 12) + ' pro Jahr';
+  $('vertraege').innerHTML = v.gruppen.map((g) => {
+    const luecken = v.luecken.filter((l) => l.gruppe === g.name);
+    return `<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><h3 style="margin:0;font-size:14px;font-weight:600">${esc(g.name)}</h3>
+    <table class="t" style="width:100%"><thead><tr><th scope="col" class="th" style="width:50%;text-align:left">Vertrag</th><th scope="col" class="th" style="width:25%;text-align:right">pro Monat</th><th scope="col" class="th" style="width:25%;text-align:right">pro Jahr</th></tr></thead><tbody>
+    ${g.vertraege.sort((a, b) => b.monatlich - a.monatlich).map((x) => `<tr><th scope="row" class="tc">${esc(x.name)}</th><td class="tc num">${eur(x.monatlich)}</td><td class="tc num">${eur(x.monatlich * 12)}</td></tr>`).join('')}
+    ${luecken.map((l) => `<tr><th scope="row" class="tc">${esc(l.name)}</th><td class="tc num" style="color:#f2c46b;font-weight:600">⚠ fehlt</td><td class="tc num">–</td></tr>`).join('')}
+    </tbody><tfoot><tr><th scope="row" class="tf">Summe</th><td class="tf num">${eur(g.summe)}</td><td class="tf num">${eur(g.summe * 12)}</td></tr></tfoot></table></div>`;
+  }).join('');
+}
+
+/* ---------- Events ---------- */
+document.querySelectorAll('.seg').forEach((b) => b.addEventListener('click', () => { state.typ = b.dataset.typ; render(); }));
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('fSave'); btn.disabled = true; btn.textContent = 'Speichere …';
+  try {
+    state.data = await api.addBuchung({ datum: $('fDatum').value, typ: state.typ, betrag: $('fBetrag').value, kategorie: $('fKat').value, notiz: $('fNotiz').value });
+    $('fBetrag').value = ''; $('fNotiz').value = ''; render(); toast('Buchung gespeichert');
+  } catch (err) { toast('Fehler: ' + (err.message || err)); }
+  btn.disabled = false; btn.textContent = 'Buchung speichern';
+});
+$('liste').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  b.disabled = true;
+  try { state.data = await api.deleteBuchung(b.dataset.del, state.data.monat); render(); toast('Buchung gelöscht'); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); b.disabled = false; }
+});
+
+/* ---------- Start ---------- */
+tick(); setInterval(tick, 15000);
+$('fDatum').value = new Date().toISOString().slice(0, 10);
+api.dashboard(state.monat).then((d) => { state.data = d; render(); }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
+</script>
+</body>
+</html>
