@@ -69,7 +69,8 @@ function hinweise_() {
   // Regeln aus Modul-Dateien (zur Laufzeit aufgelöst, unabhängig von der Dateireihenfolge)
   var modulRegeln = [typeof sportHinweise_ === 'function' ? sportHinweise_ : null,
     typeof dividendenHinweise_ === 'function' ? dividendenHinweise_ : null,
-    typeof einkaufHinweise_ === 'function' ? einkaufHinweise_ : null].filter(Boolean);
+    typeof einkaufHinweise_ === 'function' ? einkaufHinweise_ : null,
+    typeof immoHinweise_ === 'function' ? immoHinweise_ : null].filter(Boolean);
   HINWEIS_REGELN.concat(modulRegeln).forEach(function (regel) {
     try { out = out.concat(regel(e)); } catch (err) { console.warn('Regel ' + regel.name + ': ' + err); }
   });

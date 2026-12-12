@@ -1,0 +1,499 @@
+<style>
+.imseg{height:36px;padding:0 14px;border-radius:8px;border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--mu)}
+.imseg[aria-pressed="true"]{background:#338ced;color:#fff}
+h3.ct{margin:0;font-size:15px;font-weight:600;color:var(--tx-strong)}
+.im-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.im-tile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:border-color .15s,transform .15s}
+.im-tile:hover{border-color:var(--line3);transform:translateY(-1px)}
+.im-tile:focus-visible{outline:2px solid #338ced;outline-offset:2px}
+.im-tile.calc{border-style:dashed;background:var(--surf)}
+.im-kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.im-kv span{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu2)}
+.im-kv b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;font-weight:700;color:var(--tx-strong)}
+.im-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;background:rgba(5,5,10,.62);backdrop-filter:blur(3px);overflow-y:auto}
+.im-modal[hidden]{display:none}
+.im-box{width:min(1180px,100%);background:var(--bg);border:1px solid var(--line3);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;min-height:0}
+.im-head{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:var(--bg);border-radius:20px 20px 0 0;z-index:2;flex-wrap:wrap}
+.im-tabs{display:flex;gap:4px;overflow-x:auto;padding:10px 22px 0;border-bottom:1px solid var(--line2);scrollbar-width:none}
+.im-tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.im-tabs button[aria-selected="true"]{color:var(--tx-strong);border-bottom-color:#338ced}
+.im-body{padding:22px;display:flex;flex-direction:column;gap:18px}
+.im-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.im-wf{display:flex;flex-direction:column}
+.im-wf div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.im-wf div.sum{font-weight:700;color:var(--tx-strong);border-bottom:1px solid var(--line3)}
+.im-wf .v{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.im-form{display:flex;flex-direction:column;gap:16px}
+.im-form fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.im-form legend{padding:0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.im-form .inp{height:40px}
+.im-rows{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.im-row{display:grid;gap:8px;align-items:end;padding:10px;border-radius:10px;background:var(--surf)}
+.im-row .field .lbl{font-size:10px}
+.im-sticky{position:sticky;top:96px;display:flex;flex-direction:column;gap:14px}
+.im-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:8px;background:var(--surf);border:1px solid var(--line)}
+.im-ok{color:var(--v-green)}.im-warn{color:var(--v-amber)}.im-bad{color:var(--v-red)}
+@media (max-width:600px){.im-head{flex-wrap:nowrap;padding:14px 16px}.im-head .tag{display:none}.im-body{padding:16px}.im-tabs{padding:6px 12px 0}}
+@media (max-width:900px){.im-two{grid-template-columns:1fr}.im-sticky{position:static}.im-modal{padding:0}.im-box{border-radius:0;min-height:100vh}.im-head{border-radius:0}}
+</style>
+<script>
+/* =====================================================================
+ * Immobilien: Rechenkern (Aufbau wie „Finale Berechnung.xlsx“) + Oberfläche
+ * ===================================================================== */
+const IMMO_NEU = () => ({
+  id: '', kuerzel: '', name: '', adresse: '', status: 'kalkulation', art: 'Eigentumswohnung', kaufdatum: new Date().toISOString().slice(0, 10),
+  wohnflaeche: 60, garage: 'nein', kaufpreis: 300000, makler_pct: 0.0357, notar_pct: 0.01, grundbuch_pct: 0.005, grest_pct: 0.035, sonstige_nk_pct: 0,
+  kaltmiete: 1000, umlagefaehig_miete: 150, afa_satz: 0.02, gebaeudeanteil: 0.8, mietausfall_pct: 0.03, ihr_qm_jahr: 12, weg_ruecklage: 0,
+  kostensteigerung: 0.01, mietsteigerung: 0.02, wertsteigerung: 0.02, grenzsteuersatz: 0.35, eigenkapital: 50000, notiz: '',
+  darlehen: [{ name: 'Darlehen I', summe: 270000, zins: 0.04, tilgung: 0.02, rate: '', zinsbindung_bis: '' }],
+  investitionen: [], kosten: [{ name: 'Hausgeld (umlagefähiger Teil)', betrag: 150, umlagefaehig: true }, { name: 'Hausgeld (nicht umlagefähiger Teil)', betrag: 60, umlagefaehig: false }]
+});
+const nz = (v) => { const x = Number(v); return isFinite(x) ? x : 0; };
+const ymAdd = (y, m, k) => { const t = y * 12 + (m - 1) + k; return [Math.floor(t / 12), (t % 12) + 1]; };
+
+function immoRechnen(o, jahre = 40) {
+  const kp = nz(o.kaufpreis), qm = nz(o.wohnflaeche);
+  const nkPct = nz(o.makler_pct) + nz(o.notar_pct) + nz(o.grundbuch_pct) + nz(o.grest_pct) + nz(o.sonstige_nk_pct);
+  const nk = { makler: kp * nz(o.makler_pct), notar: kp * nz(o.notar_pct), grundbuch: kp * nz(o.grundbuch_pct), grest: kp * nz(o.grest_pct), sonstige: kp * nz(o.sonstige_nk_pct) };
+  nk.summe = kp * nkPct;
+  const inv = (o.investitionen || []).map((x) => ({ ...x, kosten: nz(x.kosten), wert: nz(x.wert) }));
+  const invSumme = inv.reduce((s, x) => s + x.kosten, 0), invSofort = inv.filter((x) => x.steuerlich === 'sofort').reduce((s, x) => s + x.kosten, 0);
+  const invAkt = invSumme - invSofort, invWert = inv.reduce((s, x) => s + x.wert, 0);
+  const gesamt = kp + nk.summe, gesamtInv = gesamt + invSumme;
+  const grenze15 = 0.15 * nz(o.gebaeudeanteil) * gesamt * 1.19;
+  const afaBasis = nz(o.gebaeudeanteil) * gesamt + invAkt, afaJahr = afaBasis * nz(o.afa_satz);
+  const kosten = o.kosten || [];
+  const kUml = kosten.filter((k) => k.umlagefaehig).reduce((s, k) => s + nz(k.betrag), 0);
+  const kNicht = kosten.filter((k) => !k.umlagefaehig).reduce((s, k) => s + nz(k.betrag), 0);
+  const kalt = nz(o.kaltmiete), warm = kalt + nz(o.umlagefaehig_miete);
+  const ihr = qm * nz(o.ihr_qm_jahr) / 12, ausfall = kalt * nz(o.mietausfall_pct);
+  const nichtUmlGesamt = kNicht + ihr + ausfall;            // Excel K7
+  const bewirt = kUml + nichtUmlGesamt;                     // Excel K9
+  const bewirtSteuer = kUml + kNicht;                       // Excel Q26 (ohne eigene Rücklage und Mietausfall)
+
+  // Darlehen: Monatsplan ab dem Monat nach dem Kauf (oder eigenem Start)
+  const kd = String(o.kaufdatum || new Date().toISOString().slice(0, 10)), ky = +kd.slice(0, 4), km = +kd.slice(5, 7);
+  const darlehen = (o.darlehen || []).filter((d) => nz(d.summe) > 0).map((d) => {
+    const summe = nz(d.summe), zins = nz(d.zins), rate = nz(d.rate) || summe * (zins + nz(d.tilgung)) / 12;
+    const st = d.start ? [+String(d.start).slice(0, 4), +String(d.start).slice(5, 7)] : ymAdd(ky, km, 1);
+    const plan = []; let rest = summe;
+    for (let i = 0; i < jahre * 12 && rest > 0.005; i++) {
+      const z = rest * zins / 12, t = Math.min(rest, rate - z);
+      if (t <= 0) { plan.push(null); break; }                   // Rate deckt Zinsen nicht
+      rest -= t; const [y, m] = ymAdd(st[0], st[1], i);
+      plan.push({ y, m, zins: z, tilg: t, rest });
+    }
+    const ok = plan.every(Boolean), last = plan.filter(Boolean).slice(-1)[0];
+    return { ...d, summe, zins, rate, start: st, plan: plan.filter(Boolean), tragfaehig: ok, volltilgung: ok && last && last.rest < 0.01 ? last.y : null };
+  });
+  const darlehenSumme = darlehen.reduce((s, d) => s + d.summe, 0);
+  const now = new Date(), ny = now.getFullYear(), nm = now.getMonth() + 1;
+  const monat = (d, y, m) => d.plan.find((p) => p.y === y && p.m === m);
+  const restAm = (d, y, m) => { if (y * 12 + m < d.start[0] * 12 + d.start[1]) return d.summe; const p = d.plan.filter((q) => q.y * 12 + q.m <= y * 12 + m).slice(-1)[0]; return p ? p.rest : d.summe; };
+  // „Heute“: aktueller Monat, vor Auszahlung der erste Monat (wie Excel)
+  const heuteMonat = (d) => monat(d, ny, nm) || (ny * 12 + nm < d.start[0] * 12 + d.start[1] ? d.plan[0] : null) || { zins: 0, tilg: 0 };
+  const zinsM = darlehen.reduce((s, d) => s + heuteMonat(d).zins, 0), tilgM = darlehen.reduce((s, d) => s + heuteMonat(d).tilg, 0);
+  const restHeute = darlehen.reduce((s, d) => s + restAm(d, ny, nm), 0);
+
+  const steuer = (ein, kost, zinsen, afa, extra) => (ein - kost - zinsen - afa - (extra || 0)) * nz(o.grenzsteuersatz);
+  const cfOp = warm - bewirt - zinsM - tilgM;
+  const zvE = warm - bewirtSteuer - zinsM - afaJahr / 12, steuerM = zvE * nz(o.grenzsteuersatz);
+  const cfNSt = cfOp - steuerM;
+  const jahreSeitKauf = Math.max(0, (now - new Date(kd + 'T12:00:00')) / 31557600000);
+  const wertBasis = kp + invWert, wertHeute = wertBasis * Math.pow(1 + nz(o.wertsteigerung), jahreSeitKauf);
+  const vermZuwachs = 12 * (tilgM + cfNSt) + wertHeute * nz(o.wertsteigerung);
+  const ek = nz(o.eigenkapital);
+
+  // Jahresprognose ab Kaufjahr
+  const afaJahre = nz(o.afa_satz) > 0 ? 1 / nz(o.afa_satz) : 0;
+  const reihe = [];
+  for (let t = 0; t <= jahre; t++) {
+    const y = ky + t, monate = t === 0 ? 12 - km : 12;          // Kaufjahr ab Folgemonat
+    const fM = Math.pow(1 + nz(o.mietsteigerung), t), fK = Math.pow(1 + nz(o.kostensteigerung), t);
+    const miete = (kalt * fM + nz(o.umlagefaehig_miete) * fK) * monate;
+    const kalt12 = kalt * fM * monate;
+    const bew = ((kUml + kNicht + ihr) * fK + kalt * fM * nz(o.mietausfall_pct)) * monate;
+    const bewSt = (kUml + kNicht) * fK * monate;
+    let zinsen = 0, tilg = 0;
+    darlehen.forEach((d) => d.plan.forEach((p) => { if (p.y === y) { zinsen += p.zins; tilg += p.tilg; } }));
+    const afaAnteil = Math.max(0, Math.min(monate / 12, afaJahre - (t === 0 ? 0 : (12 - km) / 12 + (t - 1))));
+    const afa = afaJahr * afaAnteil;
+    const sofort = inv.filter((x) => x.steuerlich === 'sofort' && (x.datum ? +String(x.datum).slice(0, 4) : ky) === y).reduce((s, x) => s + x.kosten, 0);
+    const st = monate ? steuer(miete, bewSt, zinsen, afa, sofort) : 0;
+    const rest = darlehen.reduce((s, d) => s + restAm(d, y, 12), 0);
+    const wert = wertBasis * Math.pow(1 + nz(o.wertsteigerung), Math.max(0, (new Date(y, 11, 31) - new Date(kd + 'T12:00:00')) / 31557600000));
+    const cfo = miete - bew - zinsen - tilg;
+    reihe.push({ jahr: y, monate, miete, kalt: kalt12, bewirt: bew, bewSt, zvE: miete - bewSt - zinsen - afa - sofort, zinsen, tilgung: tilg, rate: zinsen + tilg, afa, sofort, steuer: st, cfOp: cfo, cfNSt: cfo - st, restschuld: rest, wert, ekObjekt: wert - rest });
+  }
+  return {
+    nk, nkPct, invSumme, invSofort, invAkt, invWert, gesamt, gesamtInv, grenze15, afaBasis, afaJahr, kUml, kNicht, ihr, ausfall, nichtUmlGesamt, bewirt, bewirtSteuer,
+    kalt, warm, darlehen, darlehenSumme, zinsM, tilgM, rateM: zinsM + tilgM, restHeute, cfOp, zvE, steuerM, cfNSt, wertHeute, vermZuwachs, ek,
+    proQm: qm ? kp / qm : 0, mieteQm: qm ? kalt / qm : 0,
+    brutto: kp ? kalt * 12 / kp : 0, faktor: kalt ? kp / (kalt * 12) : 0, netto: gesamt ? (kalt * 12 - 12 * nichtUmlGesamt) / gesamt : 0,
+    ekRendite: ek ? vermZuwachs / ek : null, ekRenditeOhne: ek ? (vermZuwachs - wertHeute * nz(o.wertsteigerung)) / ek : null,
+    finanzierungsLuecke: gesamtInv - darlehenSumme - ek, beleihung: kp ? darlehenSumme / kp : 0,
+    volltilgung: darlehen.length && darlehen.every((d) => d.volltilgung) ? Math.max(...darlehen.map((d) => d.volltilgung)) : null,
+    tragfaehig: darlehen.every((d) => d.tragfaehig), reihe
+  };
+}
+
+/* ---------- Formatierung ---------- */
+const eur0 = (v) => (Math.round(v || 0)).toLocaleString('de-DE') + ' €';
+const eurS = (v) => (v > 0.005 ? '+' : v < -0.005 ? '−' : '') + eur(Math.abs(v || 0));
+const pctS = (v, d = 1) => v === null || v === undefined || !isFinite(v) ? '–' : (v * 100).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) + ' %';
+const niceMax = (v) => { const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p * 4; };
+const kEur = (v) => Math.abs(v) >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + 'k' : String(Math.round(v));
+
+/* ---------- Zustand & Laden ---------- */
+let im = { data: null, loading: false, offen: null, tab: 'ueberblick', entwurf: null, jahr: null, docs: {}, spanne: 30, busy: false };
+function loadImmo(force) {
+  if (im.data && !force) return renderImmo();
+  if (im.loading) return; im.loading = true;
+  $('imTiles').innerHTML = '<p class="muted">Lade Immobilien …</p>';
+  api.immobilien().then((d) => { im.data = d; im.loading = false; renderImmo(); })
+    .catch((err) => { im.loading = false; toast('Immobilien laden fehlgeschlagen: ' + (err.message || err)); });
+}
+const imBestand = () => (im.data ? im.data.liste.filter((x) => x.status === 'bestand') : []);
+const imTitel = (o) => o.name || o.kuerzel || 'Neue Immobilie';
+
+/* ---------- Übersicht ---------- */
+function renderImmo() {
+  if (!im.data) return;
+  const best = imBestand(), calc = im.data.liste.filter((x) => x.status !== 'bestand');
+  const rs = best.map((o) => ({ o, r: immoRechnen(o) }));
+  const sum = (f) => rs.reduce((s, x) => s + f(x.r), 0);
+  const wert = sum((r) => r.wertHeute), rest = sum((r) => r.restHeute), rate = sum((r) => r.rateM), tilg = sum((r) => r.tilgM);
+  $('imKpis').innerHTML = best.length ? [
+    kpi('#9887ef', 'rgba(152,135,239,.26)', 'Immobilienwert', eur0(wert), 'var(--v-violet)', best.length + (best.length === 1 ? ' Objekt' : ' Objekte') + ' · geschätzt mit Wertsteigerung'),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Restschuld', eur0(rest), 'var(--v-blue)', 'Beleihung ' + pctS(wert ? rest / wert : 0, 0) + ' · Eigenkapital im Objekt ' + eur0(wert - rest)),
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Kreditrate / Monat', eur(rate), 'var(--v-orange)', 'davon Tilgung ' + eur(tilg) + ' · Zinsen ' + eur(rate - tilg)),
+    kpi('var(--v-green)', 'rgba(83,197,86,.22)', 'Cashflow n. St. / Monat', eurS(sum((r) => r.cfNSt)), sum((r) => r.cfNSt) >= 0 ? 'var(--v-green)' : 'var(--v-red)', 'Kaltmiete ' + eur(sum((r) => r.kalt)) + ' · Vermögenszuwachs ' + eur0(sum((r) => r.vermZuwachs)) + ' p. a.')
+  ].join('') : '';
+  renderImmoCharts(rs);
+  const tile = (o, r) => {
+    const getilgt = r.darlehenSumme ? 1 - r.restHeute / r.darlehenSumme : 0, isCalc = o.status !== 'bestand';
+    return `<button type="button" class="im-tile ${isCalc ? 'calc' : 'card'}" data-im-open="${esc(o.id)}" aria-label="${esc(imTitel(o))} öffnen">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:40px;height:40px;border-radius:12px;background:rgba(51,140,237,.16);color:var(--v-blue);display:flex;align-items:center;justify-content:center;flex:none">${svg('house', 20)}</span>
+        <span style="min-width:0;flex:1"><span style="display:block;font-size:16px;font-weight:700;color:var(--tx-strong)">${esc(imTitel(o))}</span><span style="display:block;font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.adresse || o.art || '')}</span></span>
+        <span class="tag ${isCalc ? 'blueprint' : 'live'}">${isCalc ? 'Kalkulation' : esc(o.kuerzel || 'Bestand')}</span></div>
+      <div class="im-kv"><div><span>Kaufpreis</span><b>${eur0(nz(o.kaufpreis))}</b></div><div><span>Kaltmiete</span><b>${eur0(r.kalt)}</b></div>
+        <div><span>Cashflow n. St.</span><b style="color:${r.cfNSt >= 0 ? 'var(--v-green)' : 'var(--v-red)'}">${eurS(r.cfNSt)}</b></div><div><span>${isCalc ? 'Bruttorendite' : 'Restschuld'}</span><b>${isCalc ? pctS(r.brutto) : eur0(r.restHeute)}</b></div></div>
+      ${isCalc ? `<div class="muted" style="font-size:12px">Faktor ${r.faktor.toLocaleString('de-DE', { maximumFractionDigits: 1 })} · EK-Rendite ${pctS(r.ekRendite)}</div>` : `<div style="display:flex;flex-direction:column;gap:6px"><svg viewBox="0 0 100 6" preserveAspectRatio="none" style="width:100%;height:6px;display:block" aria-hidden="true"><rect width="100" height="6" rx="3" fill="var(--line)"/><rect width="${Math.max(0, Math.min(100, getilgt * 100)).toFixed(1)}" height="6" rx="3" fill="#00a888"/></svg><span style="font-size:11.5px;color:var(--mu)">${pctS(getilgt)} getilgt · schuldenfrei ${r.volltilgung || '–'}</span></div>`}
+    </button>`;
+  };
+  $('imTiles').innerHTML = best.length ? best.map((o, i) => tile(o, rs[i].r)).join('') : '<p class="muted">Noch keine Immobilie im Bestand.</p>';
+  $('imCalcs').innerHTML = calc.map((o) => tile(o, immoRechnen(o))).join('') || '<p class="muted" style="margin:0">Noch keine gespeicherten Kalkulationen. Starte eine mit „Neue Immobilie kalkulieren“.</p>';
+  if (im.offen) renderImmoModal();
+}
+
+function renderImmoCharts(rs) {
+  const box1 = $('imChartRate'), box2 = $('imChartRest');
+  if (!rs.length) { box1.innerHTML = box2.innerHTML = '<div class="empty" style="min-height:200px">Noch keine Daten</div>'; return; }
+  const y0 = Math.min(...rs.map((x) => x.r.reihe[0].jahr)), y1 = y0 + im.spanne, ny = new Date().getFullYear();
+  const jahre = []; for (let y = y0; y <= y1; y++) jahre.push(y);
+  const agg = jahre.map((y) => {
+    const a = { jahr: y, zins: 0, tilg: 0, monate: 0, rest: 0, wert: 0 };
+    rs.forEach(({ r }) => { const z = r.reihe.find((q) => q.jahr === y); if (!z) return; a.zins += z.zinsen; a.tilg += z.tilgung; a.rest += z.restschuld; a.wert += z.wert; a.monate = Math.max(a.monate, z.monate); });
+    a.zinsM = a.monate ? a.zins / a.monate : 0; a.tilgM = a.monate ? a.tilg / a.monate : 0; return a;
+  });
+  // Chart 1: Kreditrate pro Monat (Ø im Jahr), gestapelt Zins + Tilgung
+  const W = 760, H = 260, x0 = 52, x1 = 748, yT = 14, yB = 226, n = agg.length, step = (x1 - x0) / n, bw = Math.max(3, Math.min(22, step * 0.7));
+  const maxR = niceMax(Math.max(...agg.map((a) => a.zinsM + a.tilgM), 1));
+  const Y1 = (v) => yB - v / maxR * (yB - yT);
+  let g = ''; for (let i = 0; i <= 4; i++) { const v = maxR * i / 4; g += `<line x1="${x0}" x2="${x1}" y1="${Y1(v)}" y2="${Y1(v)}" stroke="${i ? 'var(--line)' : 'var(--axis)'}"/><text x="${x0 - 8}" y="${Y1(v) + 4}" text-anchor="end" font-size="11" fill="var(--mu)">${kEur(v)}</text>`; }
+  const lblEvery = n > 24 ? 5 : n > 12 ? 2 : 1;
+  const bars = agg.map((a, i) => {
+    const cx = x0 + step * (i + 0.5), hz = a.zinsM / maxR * (yB - yT), ht = a.tilgM / maxR * (yB - yT);
+    const tip = `${a.jahr}: Rate Ø ${eur(a.zinsM + a.tilgM)} / Monat, davon Tilgung ${eur(a.tilgM)}, Zinsen ${eur(a.zinsM)}`;
+    return `<g><title>${tip}</title>${a.tilgM > 0 ? `<rect x="${cx - bw / 2}" y="${yB - hz - ht}" width="${bw}" height="${Math.max(0, ht - 1)}" rx="3" fill="#00a888"/>` : ''}${a.zinsM > 0 ? `<rect x="${cx - bw / 2}" y="${yB - hz}" width="${bw}" height="${hz}" rx="0" fill="#e76624"/>` : ''}
+      <rect x="${cx - step / 2}" y="${yT}" width="${step}" height="${yB - yT}" fill="transparent"/>${a.jahr === ny ? `<line x1="${cx}" x2="${cx}" y1="${yT}" y2="${yB}" stroke="var(--mu2)" stroke-dasharray="3 3"/>` : ''}
+      ${(a.jahr - y0) % lblEvery === 0 ? `<text x="${cx}" y="${yB + 18}" text-anchor="middle" font-size="11" fill="${a.jahr === ny ? 'var(--tx)' : 'var(--mu)'}">${a.jahr}</text>` : ''}</g>`;
+  }).join('');
+  box1.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Kreditrate pro Monat nach Zins und Tilgung, ${y0} bis ${y1}">${g}${bars}</svg>`;
+  // Chart 2: Restschuld und Immobilienwert (gleiche Einheit, eine Achse)
+  const maxW = niceMax(Math.max(...agg.map((a) => Math.max(a.rest, a.wert)), 1)), Y2 = (v) => yB - v / maxW * (yB - yT), X2 = (i) => x0 + step * (i + 0.5);
+  let g2 = ''; for (let i = 0; i <= 4; i++) { const v = maxW * i / 4; g2 += `<line x1="${x0}" x2="${x1}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="${i ? 'var(--line)' : 'var(--axis)'}"/><text x="${x0 - 8}" y="${Y2(v) + 4}" text-anchor="end" font-size="11" fill="var(--mu)">${kEur(v)}</text>`; }
+  const path = (f) => 'M' + agg.map((a, i) => X2(i).toFixed(1) + ',' + Y2(f(a)).toFixed(1)).join('L');
+  const iNow = Math.max(0, agg.findIndex((a) => a.jahr === ny));
+  const last = agg[n - 1];
+  box2.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Restschuld von ${eur0(agg[0].rest)} auf ${eur0(last.rest)}, Immobilienwert auf ${eur0(last.wert)}">${g2}
+    <path d="${path((a) => a.wert)}L${X2(n - 1)},${Y2(last.rest)}L${path((a) => a.rest).slice(1).split('L').reverse().join('L')}Z" fill="#00a888" fill-opacity=".1"/>
+    <path d="${path((a) => a.wert)}" fill="none" stroke="#9887ef" stroke-width="2"/><path d="${path((a) => a.rest)}" fill="none" stroke="#338ced" stroke-width="2"/>
+    <line x1="${X2(iNow)}" x2="${X2(iNow)}" y1="${yT}" y2="${yB}" stroke="var(--mu2)" stroke-dasharray="3 3"/><text x="${X2(iNow) + 4}" y="${yT + 10}" font-size="10.5" fill="var(--mu)">heute</text>
+    ${agg.map((a, i) => (a.jahr - y0) % lblEvery === 0 ? `<text x="${X2(i)}" y="${yB + 18}" text-anchor="middle" font-size="11" fill="var(--mu)">${a.jahr}</text>` : '').join('')}
+    ${agg.map((a, i) => `<rect x="${X2(i) - step / 2}" y="${yT}" width="${step}" height="${yB - yT}" fill="transparent"><title>${a.jahr}: Wert ${eur0(a.wert)}, Restschuld ${eur0(a.rest)}, Eigenkapital im Objekt ${eur0(a.wert - a.rest)}</title></rect>`).join('')}</svg>`;
+  $('imRestInfo').textContent = `Ende ${last.jahr}: Restschuld ${eur0(last.rest)}, Wert ${eur0(last.wert)}, Eigenkapital im Objekt ${eur0(last.wert - last.rest)}`;
+}
+
+/* ---------- Detailfenster ---------- */
+const IM_TABS_BESTAND = [['ueberblick', 'Überblick'], ['finanzierung', 'Finanzierung'], ['cashflow', 'Cashflow & Steuern'], ['prognose', 'Prognose'], ['unterlagen', 'Unterlagen'], ['bearbeiten', 'Bearbeiten']];
+const IM_TABS_CALC = [['bearbeiten', 'Kalkulation'], ['finanzierung', 'Finanzierung'], ['prognose', 'Prognose']];
+let imLastFocus = null;
+function openImmo(id, tab) {
+  imLastFocus = document.activeElement;
+  const o = id === 'neu' ? IMMO_NEU() : im.data.liste.find((x) => x.id === id);
+  if (!o) return;
+  im.offen = id; im.entwurf = JSON.parse(JSON.stringify(o)); im.jahr = null;
+  im.tab = tab || (o.status === 'bestand' ? 'ueberblick' : 'bearbeiten');
+  $('imModal').hidden = false; document.body.style.overflow = 'hidden';
+  renderImmoModal();
+  setTimeout(() => { const b = $('imClose'); if (b) b.focus(); }, 0);
+}
+function closeImmo() {
+  im.offen = null; im.entwurf = null; $('imModal').hidden = true; document.body.style.overflow = '';
+  if (imLastFocus && imLastFocus.focus) imLastFocus.focus();
+}
+function renderImmoModal() {
+  const o = im.entwurf; if (!o) return;
+  const tabs = o.status === 'bestand' && o.id ? IM_TABS_BESTAND : IM_TABS_CALC;
+  if (!tabs.some((t) => t[0] === im.tab)) im.tab = tabs[0][0];
+  $('imModal').innerHTML = `<div class="im-box" role="dialog" aria-modal="true" aria-labelledby="imTitle">
+    <div class="im-head"><span style="width:40px;height:40px;border-radius:12px;background:rgba(51,140,237,.16);color:var(--v-blue);display:flex;align-items:center;justify-content:center;flex:none">${svg('house', 20)}</span>
+      <div style="flex:1 1 200px;min-width:0"><h2 class="ct" id="imTitle" style="font-size:19px">${esc(imTitel(o))}</h2><div class="muted" style="margin-top:2px">${esc([o.kuerzel, o.adresse].filter(Boolean).join(' · ') || (o.status === 'bestand' ? 'Bestand' : 'Kalkulation'))}</div></div>
+      <span class="tag ${o.status === 'bestand' ? 'live' : 'blueprint'}">${o.status === 'bestand' ? 'Bestand' : 'Kalkulation'}</span>
+      <button type="button" class="icon-btn" id="imClose" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="im-tabs" role="tablist">${tabs.map((t) => `<button type="button" role="tab" data-im-tab="${t[0]}" aria-selected="${t[0] === im.tab}">${t[1]}</button>`).join('')}</div>
+    <div class="im-body" id="imBody"></div></div>`;
+  renderImmoTab();
+}
+function renderImmoTab() {
+  const o = im.entwurf, r = immoRechnen(o), b = $('imBody');
+  if (im.tab === 'ueberblick') b.innerHTML = imUeberblick(o, r);
+  else if (im.tab === 'finanzierung') b.innerHTML = imFinanzierung(o, r);
+  else if (im.tab === 'cashflow') b.innerHTML = imCashflow(o, r);
+  else if (im.tab === 'prognose') b.innerHTML = imPrognose(o, r);
+  else if (im.tab === 'unterlagen') { b.innerHTML = '<p class="muted">Lade Unterlagen aus Drive …</p>'; loadImmoDocs(o.id); }
+  else if (im.tab === 'bearbeiten') { b.innerHTML = `<div class="im-two"><form class="im-form" id="imForm" novalidate>${imFormHtml(o)}</form><div class="im-sticky" id="imLive"></div></div>`; renderImmoLive(); }
+}
+const kvRow = (k, v, cls) => `<div class="${cls || ''}"><span>${k}</span><span class="v">${v}</span></div>`;
+function imUeberblick(o, r) {
+  return `<section class="kpis">${[
+    kpi('#9887ef', 'rgba(152,135,239,.26)', 'Wert heute (geschätzt)', eur0(r.wertHeute), 'var(--v-violet)', 'Kauf ' + fmtD(String(o.kaufdatum).slice(0, 10)) + ' · +' + pctS(nz(o.wertsteigerung)) + ' p. a.'),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Restschuld', eur0(r.restHeute), 'var(--v-blue)', 'von ' + eur0(r.darlehenSumme) + ' · schuldenfrei ' + (r.volltilgung || '–')),
+    kpi('var(--v-green)', 'rgba(83,197,86,.22)', 'Cashflow n. St.', eurS(r.cfNSt), r.cfNSt >= 0 ? 'var(--v-green)' : 'var(--v-red)', 'pro Monat · operativ ' + eurS(r.cfOp)),
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Vermögenszuwachs', eur0(r.vermZuwachs), 'var(--v-orange)', 'pro Jahr · EK-Rendite ' + pctS(r.ekRendite))
+  ].join('')}</section>
+  <div class="im-two">
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3 class="ct">Objekt und Investition</h3><div class="im-wf">
+      ${kvRow('Art', esc(o.art || '–'))}${kvRow('Adresse', esc(o.adresse || '–'))}${kvRow('Kaufdatum', fmtD(String(o.kaufdatum).slice(0, 10)))}${kvRow('Wohnfläche', nz(o.wohnflaeche).toLocaleString('de-DE') + ' m²')}${kvRow('Garage', esc(o.garage || 'nein'))}
+      ${kvRow('Kaufpreis', eur(nz(o.kaufpreis)) + ' · ' + eur0(r.proQm) + '/m²')}
+      ${kvRow('Kaufnebenkosten (' + pctS(r.nkPct, 2) + ')', eur(r.nk.summe))}
+      ${r.nk.makler ? kvRow('&nbsp;&nbsp;Makler', eur(r.nk.makler)) : ''}${kvRow('&nbsp;&nbsp;Notar', eur(r.nk.notar))}${kvRow('&nbsp;&nbsp;Grundbuchamt', eur(r.nk.grundbuch))}${kvRow('&nbsp;&nbsp;Grunderwerbsteuer', eur(r.nk.grest))}
+      ${kvRow('Gesamtinvestition (Kauf + Nebenkosten)', eur(r.gesamt), 'sum')}
+      ${(o.investitionen || []).map((x) => kvRow(esc(x.was || 'Investition') + ' <span class="muted">(' + (x.steuerlich === 'sofort' ? 'sofort absetzbar' : 'aktiviert') + ')</span>', eur(nz(x.kosten)))).join('')}
+      ${kvRow('Eigenkapital', eur(r.ek))}${kvRow('Darlehen', eur(r.darlehenSumme))}</div></div>
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3 class="ct">Kennzahlen heute</h3><div class="im-wf">
+        ${kvRow('Nettokaltmiete', eur(r.kalt) + ' / Monat · ' + eur(r.mieteQm) + '/m²')}${kvRow('Bruttomietrendite', pctS(r.brutto, 2))}${kvRow('Kaufpreisfaktor', r.faktor.toLocaleString('de-DE', { maximumFractionDigits: 1 }))}${kvRow('Nettomietrendite', pctS(r.netto, 2))}
+        ${kvRow('Eigenkapitalrendite p. a.', pctS(r.ekRendite))}${kvRow('&nbsp;&nbsp;ohne Wertsteigerung', pctS(r.ekRenditeOhne))}${kvRow('Beleihung (Darlehen / Kaufpreis)', pctS(r.beleihung, 0))}</div></div>
+      ${imGrenzeHtml(o, r)}
+      ${o.notiz ? `<div class="card"><h3 class="ct">Notiz</h3><p class="muted" style="margin:8px 0 0;line-height:1.5">${esc(o.notiz)}</p></div>` : ''}
+    </div></div>`;
+}
+function imGrenzeHtml(o, r) {
+  if (!r.invSofort) return '';
+  const q = r.invSofort / r.grenze15, cls = q > 1 ? 'im-bad' : q > 0.9 ? 'im-warn' : 'im-ok';
+  const ende = (() => { const d = new Date(String(o.kaufdatum).slice(0, 10) + 'T12:00:00'); d.setFullYear(d.getFullYear() + 3); return d.toLocaleDateString('de-DE'); })();
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3 class="ct">15-%-Grenze (anschaffungsnahe Kosten)</h3>
+    <svg viewBox="0 0 100 8" preserveAspectRatio="none" style="width:100%;height:8px;display:block" role="img" aria-label="${pctS(q, 0)} der Grenze genutzt"><rect width="100" height="8" rx="4" fill="var(--line)"/><rect width="${Math.min(100, q * 100).toFixed(1)}" height="8" rx="4" fill="${q > 1 ? '#eb6263' : q > 0.9 ? '#f2a600' : '#00a888'}"/></svg>
+    <span style="font-size:13px"><strong class="${cls}">${eur0(r.invSofort)} von ${eur0(r.grenze15)}</strong> <span class="muted">(brutto) bis ${ende}</span></span>
+    <span class="muted" style="font-size:12px;line-height:1.5">Bleibt die Renovierung in den ersten 3 Jahren unter der Grenze, ist sie sofort als Werbungskosten absetzbar (hier ca. ${eur0(r.invSofort * nz(o.grenzsteuersatz))} Steuererstattung). Darüber wird sie über die AfA verteilt. Keine Steuerberatung.</span></div>`;
+}
+function imFinanzierung(o, r) {
+  const ny = new Date().getFullYear();
+  const cards = r.darlehen.map((d) => `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 class="ct">${esc(d.name || 'Darlehen')}</h3>${d.tragfaehig ? '' : '<span class="tag" style="color:var(--v-red);background:rgba(235,98,99,.12)">Rate deckt Zinsen nicht</span>'}</div><div class="im-wf">
+    ${kvRow('Darlehenssumme', eur(d.summe))}${kvRow('Zinssatz', pctS(d.zins, 2))}${kvRow('Anfängliche Tilgung', pctS(nz(d.tilgung), 2))}${kvRow('Rate pro Monat', eur(d.rate))}
+    ${kvRow('Zinsbindung bis', d.zinsbindung_bis ? fmtD(String(d.zinsbindung_bis).slice(0, 10)) : '<span class="muted">nicht hinterlegt</span>')}${kvRow('Restschuld heute', eur(r.darlehen.length ? (() => { const p = d.plan.filter((q) => q.y * 12 + q.m <= ny * 12 + new Date().getMonth() + 1).slice(-1)[0]; return p ? p.rest : d.summe; })() : 0))}
+    ${kvRow('Volltilgung', d.volltilgung ? String(d.volltilgung) + ' (' + (d.volltilgung - d.start[0]) + ' Jahre)' : '–', 'sum')}</div></div>`).join('');
+  const rows = r.reihe.filter((z) => z.rate > 0 || z.restschuld > 0).slice(0, 45);
+  return `<div class="im-grid">${cards || '<p class="muted">Keine Darlehen hinterlegt.</p>'}</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3 class="ct">Tilgungsplan (alle Darlehen)</h3><div style="overflow-x:auto"><table class="t" style="width:100%;min-width:520px">
+    <thead><tr><th scope="col" class="th" style="text-align:left">Jahr</th><th scope="col" class="th" style="text-align:right">Zinsen</th><th scope="col" class="th" style="text-align:right">Tilgung</th><th scope="col" class="th" style="text-align:right">Rate Ø / Monat</th><th scope="col" class="th" style="text-align:right">Restschuld Jahresende</th></tr></thead>
+    <tbody>${rows.map((z) => `<tr${z.jahr === ny ? ' style="background:rgba(51,140,237,.08)"' : ''}><th scope="row" class="tc">${z.jahr}${z.monate < 12 ? ' <span class="muted">(' + z.monate + ' Mon.)</span>' : ''}</th><td class="tc num">${eur0(z.zinsen)}</td><td class="tc num">${eur0(z.tilgung)}</td><td class="tc num">${z.monate ? eur(z.rate / z.monate) : '–'}</td><td class="tc num">${eur0(z.restschuld)}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function imWasserfall(t, x) {
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3 class="ct">${t}</h3><div class="im-wf">
+    ${kvRow('Warmmiete', eur(x.warm))}${kvRow('− Bewirtschaftungskosten', '−' + eur(x.bewirt))}${kvRow('− Zinsen', '−' + eur(x.zins))}${kvRow('− Tilgung', '−' + eur(x.tilg))}
+    ${kvRow('= Cashflow operativ', eurS(x.cfOp), 'sum')}${kvRow(x.steuer <= 0 ? '+ Steuererstattung' : '− Steuern', eurS(-x.steuer))}${kvRow('= Cashflow nach Steuern', `<span style="color:${x.cfNSt >= 0 ? 'var(--v-green)' : 'var(--v-red)'}">${eurS(x.cfNSt)}</span>`, 'sum')}</div>
+    <div class="lbl" style="margin-top:6px">Nebenrechnung Steuer</div><div class="im-wf">
+    ${kvRow('Warmmiete', eur(x.warm))}${kvRow('− Bewirtschaftung ohne eigene Rücklage', '−' + eur(x.bewSt))}${kvRow('− Zinsen', '−' + eur(x.zins))}${kvRow('− Abschreibung (AfA)', '−' + eur(x.afa))}
+    ${kvRow('= zu versteuern', eurS(x.zvE), 'sum')}${kvRow('× Grenzsteuersatz', pctS(x.satz, 0))}${kvRow('= Steuern', eurS(x.steuer), 'sum')}</div></div>`;
+}
+function imCashflow(o, r) {
+  const x = { warm: r.warm, bewirt: r.bewirt, zins: r.zinsM, tilg: r.tilgM, cfOp: r.cfOp, steuer: r.steuerM, cfNSt: r.cfNSt, bewSt: r.bewirtSteuer, afa: r.afaJahr / 12, zvE: r.zvE, satz: nz(o.grenzsteuersatz) };
+  const sofort = r.reihe.filter((z) => z.sofort > 0);
+  return `<div class="im-two">${imWasserfall('Cashflow pro Monat (heute)', x)}
+    <div style="display:flex;flex-direction:column;gap:18px"><div class="card" style="display:flex;flex-direction:column;gap:10px"><h3 class="ct">Bewirtschaftungskosten pro Monat</h3><div class="im-wf">
+      ${(o.kosten || []).map((k) => kvRow(esc(k.name) + (k.umlagefaehig ? ' <span class="muted">(umlagefähig)</span>' : ''), eur(nz(k.betrag)))).join('')}
+      ${kvRow('Eigene Instandhaltungsrücklage (' + nz(o.ihr_qm_jahr).toLocaleString('de-DE') + ' €/m² p. a.)', eur(r.ihr))}${kvRow('Kalkulatorischer Mietausfall (' + pctS(nz(o.mietausfall_pct), 0) + ')', eur(r.ausfall))}
+      ${kvRow('Summe', eur(r.bewirt), 'sum')}${kvRow('davon nicht umlagefähig', eur(r.nichtUmlGesamt) + ' (' + pctS(r.kalt ? r.nichtUmlGesamt / r.kalt : 0, 0) + ' der Kaltmiete)')}</div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px"><h3 class="ct">Abschreibung</h3><div class="im-wf">${kvRow('Gebäudeanteil', pctS(nz(o.gebaeudeanteil), 2))}${kvRow('AfA-Basis', eur(r.afaBasis))}${kvRow('AfA-Satz', pctS(nz(o.afa_satz), 1))}${kvRow('AfA pro Jahr', eur(r.afaJahr), 'sum')}</div>
+      ${sofort.map((z) => `<p class="muted" style="margin:0;font-size:12.5px;line-height:1.5">${z.jahr}: ${eur0(z.sofort)} sofort absetzbare Investitionen ergeben ca. ${eur0(z.sofort * nz(o.grenzsteuersatz))} Erstattung zusätzlich.</p>`).join('')}</div></div></div>`;
+}
+function imPrognose(o, r) {
+  const ny = new Date().getFullYear(), y0 = Math.max(r.reihe[0].jahr, ny);
+  if (!im.jahr) im.jahr = Math.min(y0 + 10, r.reihe[r.reihe.length - 1].jahr);
+  const z = r.reihe.find((q) => q.jahr === im.jahr) || r.reihe[r.reihe.length - 1], m = z.monate || 12;
+  const x = { warm: z.miete / m, bewirt: z.bewirt / m, zins: z.zinsen / m, tilg: z.tilgung / m, cfOp: z.cfOp / m, steuer: z.steuer / m, cfNSt: z.cfNSt / m,
+    bewSt: z.bewSt / m, afa: z.afa / m, zvE: z.zvE / m, satz: nz(o.grenzsteuersatz) };
+  const opts = r.reihe.filter((q) => q.jahr >= y0).slice(0, 36).map((q) => `<option value="${q.jahr}" ${q.jahr === im.jahr ? 'selected' : ''}>${q.jahr} (${q.jahr - r.reihe[0].jahr} Jahre nach Kauf)</option>`).join('');
+  return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><label class="field" style="min-width:260px"><span class="lbl">Hochrechnung für das Jahr</span><select class="inp" id="imJahr">${opts}</select></label>
+      <span class="muted" style="font-size:12.5px;line-height:1.5;flex:1 1 300px">Miete +${pctS(nz(o.mietsteigerung))}, Kosten +${pctS(nz(o.kostensteigerung))}, Wert +${pctS(nz(o.wertsteigerung))} pro Jahr. Ändern im Tab „${o.status === 'bestand' ? 'Bearbeiten' : 'Kalkulation'}“.</span></div>
+    <section class="kpis">${[
+      kpi('#9887ef', 'rgba(152,135,239,.26)', 'Wert Ende ' + z.jahr, eur0(z.wert), 'var(--v-violet)', eur0(nz(o.wohnflaeche) ? z.wert / nz(o.wohnflaeche) : 0) + ' pro m²'),
+      kpi('#338ced', 'rgba(51,140,237,.25)', 'Restschuld', eur0(z.restschuld), 'var(--v-blue)', 'Eigenkapital im Objekt ' + eur0(z.ekObjekt)),
+      kpi('#00a888', 'rgba(0,168,136,.25)', 'Nettokaltmiete', eur(z.kalt / m), 'var(--v-aqua)', 'pro Monat · ' + eur(nz(o.wohnflaeche) ? z.kalt / m / nz(o.wohnflaeche) : 0) + '/m²')
+    ].join('')}</section>
+    <div class="im-two">${imWasserfall('Cashflow pro Monat in ' + z.jahr, x)}
+    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3 class="ct">Verlauf pro Jahr</h3><div style="overflow-x:auto;max-height:520px"><table class="t" style="width:100%;min-width:460px">
+      <thead><tr><th scope="col" class="th" style="text-align:left">Jahr</th><th scope="col" class="th" style="text-align:right">CF n. St.</th><th scope="col" class="th" style="text-align:right">Restschuld</th><th scope="col" class="th" style="text-align:right">EK im Objekt</th></tr></thead>
+      <tbody>${r.reihe.slice(0, 41).map((q) => `<tr${q.jahr === z.jahr ? ' style="background:rgba(51,140,237,.1)"' : ''}><th scope="row" class="tc">${q.jahr}</th><td class="tc num" style="color:${q.cfNSt >= 0 ? 'var(--v-green)' : 'var(--v-red)'}">${eurS(q.cfNSt).replace(/,\d\d/, '')}</td><td class="tc num">${eur0(q.restschuld)}</td><td class="tc num">${eur0(q.ekObjekt)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="muted" style="margin:0;font-size:12px">Cashflow pro Jahr inklusive Steuereffekt. Im Kaufjahr zählen nur die Monate nach dem Kauf.</p></div></div>`;
+}
+
+/* ---------- Unterlagen ---------- */
+function loadImmoDocs(id, force) {
+  if (im.docs[id] && !force) return renderImmoDocs(id);
+  api.immoDokumente(id).then((d) => { im.docs[id] = d; if (im.offen === id && im.tab === 'unterlagen') renderImmoDocs(id); })
+    .catch((err) => { if ($('imBody')) $('imBody').innerHTML = `<p class="muted">Unterlagen konnten nicht geladen werden: ${esc(err.message || err)}</p>`; });
+}
+function renderImmoDocs(id) {
+  const d = im.docs[id], b = $('imBody'); if (!b || !d) return;
+  const gruppen = d.ordner.map((f) => ({ ...f, dateien: d.dateien.filter((x) => x.ordner === f.name) }));
+  const lose = d.dateien.filter((x) => !x.ordner);
+  const datei = (x) => `<a class="hw" href="${esc(x.url)}" target="_blank" rel="noopener" style="padding:8px 10px">${svg('receipt', 16)}<span style="min-width:0;flex:1"><span style="display:block;font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="font-size:11.5px;color:var(--mu)">${fmtD(x.datum)} · ${x.groesse > 1048576 ? (x.groesse / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(x.groesse / 1024)) + ' KB'}</span></span></a>`;
+  b.innerHTML = `<div class="im-two"><div style="display:flex;flex-direction:column;gap:12px">
+      ${gruppen.map((g) => `<details class="fold" ${g.dateien.length ? 'open' : ''}><summary>${svg('folder', 16)}<span>${esc(g.name)}</span><span class="muted" style="font-weight:500">${g.dateien.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <div style="display:flex;flex-direction:column">${g.dateien.map(datei).join('') || '<p class="muted" style="margin:4px 10px">Noch leer.</p>'}<a class="chip" href="${esc(g.url)}" target="_blank" rel="noopener" style="align-self:flex-start;margin:6px 10px">In Drive öffnen</a></div></details>`).join('')}
+      ${lose.length ? `<div class="card"><h3 class="ct">Ohne Ordner</h3>${lose.map(datei).join('')}</div>` : ''}</div>
+    <div class="card im-sticky" style="gap:12px"><h3 class="ct">Unterlage hochladen</h3>
+      <form id="imUpload" style="display:flex;flex-direction:column;gap:10px">
+        <label class="field"><span class="lbl">Ordner</span><select class="inp" name="ordner">${im.data.unterordner.map((u) => `<option>${esc(u)}</option>`).join('')}</select></label>
+        <label class="field"><span class="lbl">Datei (max. 20 MB)</span><input class="inp" type="file" name="datei" required style="padding:9px 12px;height:auto"></label>
+        <button class="btn" type="submit" id="imUpBtn">Hochladen</button></form>
+      <a class="chip" href="${esc(d.url)}" target="_blank" rel="noopener" style="align-self:flex-start">${svg('folder', 14)}Hauptordner in Drive</a>
+      <p class="muted" style="margin:0;font-size:12px;line-height:1.5">Alles liegt in „Dashboard/dokumente/immobilien/${esc(im.entwurf.kuerzel || im.entwurf.name)}“. Du kannst Dateien auch direkt in Drive ablegen, sie erscheinen dann hier.</p></div></div>`;
+}
+
+/* ---------- Formular (Aufbau wie die Excel-Kalkulation) ---------- */
+const imF = (label, name, val, opt = {}) => {
+  const v = opt.pct ? (val === '' || val === null || val === undefined ? '' : Math.round(nz(val) * 1e6) / 1e4) : (val ?? '');
+  const type = opt.type || 'number';
+  return `<label class="field" ${opt.span ? 'style="grid-column:span ' + opt.span + '"' : ''}><span class="lbl">${label}</span><input class="inp" ${opt.attr || ''} type="${type}" ${type === 'number' ? `step="${opt.step || 'any'}" inputmode="decimal"` : ''} data-f="${name}" ${opt.pct ? 'data-pct' : ''} ${opt.row ? 'data-row="' + opt.row + '" data-i="' + opt.i + '"' : ''} value="${esc(v)}"></label>`;
+};
+const imDel = (row, i) => `<button type="button" class="icon-btn" data-im-delrow="${row}" data-i="${i}" aria-label="Zeile entfernen" style="width:40px;height:40px">×</button>`;
+function imFormHtml(o) {
+  const sel = (label, name, val, opts) => `<label class="field"><span class="lbl">${label}</span><select class="inp" data-f="${name}">${opts.map((x) => `<option ${String(x[0]) === String(val) ? 'selected' : ''} value="${esc(x[0])}">${esc(x[1])}</option>`).join('')}</select></label>`;
+  return `<fieldset><legend>Objekt und Kaufdatum</legend>
+      ${imF('Name', 'name', o.name, { type: 'text', span: 2, attr: 'maxlength="60"' })}${imF('Kürzel', 'kuerzel', o.kuerzel, { type: 'text', attr: 'maxlength="20"' })}
+      ${imF('Adresse', 'adresse', o.adresse, { type: 'text', span: 2, attr: 'maxlength="120"' })}${sel('Art', 'art', o.art, [['Eigentumswohnung', 'Eigentumswohnung'], ['Haus', 'Haus'], ['Mehrfamilienhaus', 'Mehrfamilienhaus'], ['Gewerbe', 'Gewerbe']])}
+      ${imF('Kaufdatum', 'kaufdatum', String(o.kaufdatum || '').slice(0, 10), { type: 'date' })}${imF('Wohnfläche m²', 'wohnflaeche', o.wohnflaeche)}${sel('Garage', 'garage', o.garage || 'nein', [['nein', 'Nein'], ['ja', 'Ja'], ['stellplatz', 'Stellplatz']])}
+      ${sel('Status', 'status', o.status, [['kalkulation', 'Kalkulation'], ['bestand', 'Im Bestand']])}</fieldset>
+    <fieldset><legend>Kaufpreis und Kaufnebenkosten</legend>
+      ${imF('Kaufpreis €', 'kaufpreis', o.kaufpreis, { step: 1000 })}${imF('Makler %', 'makler_pct', o.makler_pct, { pct: 1 })}${imF('Notar %', 'notar_pct', o.notar_pct, { pct: 1 })}
+      ${imF('Grundbuchamt %', 'grundbuch_pct', o.grundbuch_pct, { pct: 1 })}${imF('Grunderwerbsteuer %', 'grest_pct', o.grest_pct, { pct: 1 })}${imF('Sonstige %', 'sonstige_nk_pct', o.sonstige_nk_pct, { pct: 1 })}</fieldset>
+    <fieldset><legend>Anfängliche Investitionen</legend><div class="im-rows">
+      ${(o.investitionen || []).map((x, i) => `<div class="im-row" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto">${imF('Was', 'was', x.was, { type: 'text', row: 'investitionen', i })}${imF('Kosten €', 'kosten', x.kosten, { row: 'investitionen', i })}
+        <label class="field"><span class="lbl">Steuerlich</span><select class="inp" data-f="steuerlich" data-row="investitionen" data-i="${i}"><option value="sofort" ${x.steuerlich === 'sofort' ? 'selected' : ''}>Sofort absetzen</option><option value="aktivieren" ${x.steuerlich !== 'sofort' ? 'selected' : ''}>Aktivieren (AfA)</option></select></label>
+        ${imF('Wertsteig. €', 'wert', x.wert, { row: 'investitionen', i })}${imDel('investitionen', i)}</div>`).join('')}
+      <button type="button" class="ghost" data-im-addrow="investitionen" style="align-self:flex-start">+ Investition</button></div></fieldset>
+    <fieldset><legend>Miete, Steuern, Rücklagen</legend>
+      ${imF('Nettokaltmiete € / Monat', 'kaltmiete', o.kaltmiete)}${imF('+ umlagefähige Kosten €', 'umlagefaehig_miete', o.umlagefaehig_miete)}${imF('Grenzsteuersatz %', 'grenzsteuersatz', o.grenzsteuersatz, { pct: 1 })}
+      ${imF('AfA-Satz %', 'afa_satz', o.afa_satz, { pct: 1 })}${imF('Gebäudeanteil %', 'gebaeudeanteil', o.gebaeudeanteil, { pct: 1 })}${imF('Mietausfall %', 'mietausfall_pct', o.mietausfall_pct, { pct: 1 })}
+      ${imF('Eigene Rücklage €/m² p. a.', 'ihr_qm_jahr', o.ihr_qm_jahr)}${imF('Kostensteigerung % p. a.', 'kostensteigerung', o.kostensteigerung, { pct: 1 })}${imF('Mietsteigerung % p. a.', 'mietsteigerung', o.mietsteigerung, { pct: 1 })}
+      ${imF('Wertsteigerung % p. a.', 'wertsteigerung', o.wertsteigerung, { pct: 1 })}</fieldset>
+    <fieldset><legend>Bewirtschaftungskosten pro Monat</legend><div class="im-rows">
+      ${(o.kosten || []).map((k, i) => `<div class="im-row" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.1fr) auto">${imF('Position', 'name', k.name, { type: 'text', row: 'kosten', i })}${imF('€ / Monat', 'betrag', k.betrag, { row: 'kosten', i })}
+        <label class="field"><span class="lbl">Umlage</span><select class="inp" data-f="umlagefaehig" data-row="kosten" data-i="${i}"><option value="1" ${k.umlagefaehig ? 'selected' : ''}>umlagefähig</option><option value="0" ${k.umlagefaehig ? '' : 'selected'}>nicht umlagefähig</option></select></label>${imDel('kosten', i)}</div>`).join('')}
+      <button type="button" class="ghost" data-im-addrow="kosten" style="align-self:flex-start">+ Kostenposition</button></div></fieldset>
+    <fieldset><legend>Finanzierung</legend>${imF('Eigenkapital €', 'eigenkapital', o.eigenkapital, { step: 1000 })}<div class="im-rows">
+      ${(o.darlehen || []).map((d, i) => `<div class="im-row" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr)) auto">${imF('Name', 'name', d.name, { type: 'text', row: 'darlehen', i })}${imF('Summe €', 'summe', d.summe, { row: 'darlehen', i, step: 1000 })}
+        ${imF('Zins %', 'zins', d.zins, { pct: 1, row: 'darlehen', i })}${imF('Tilgung %', 'tilgung', d.tilgung, { pct: 1, row: 'darlehen', i })}${imF('Rate € (leer = auto)', 'rate', d.rate, { row: 'darlehen', i })}${imF('Zinsbindung bis', 'zinsbindung_bis', String(d.zinsbindung_bis || '').slice(0, 10), { type: 'date', row: 'darlehen', i })}${imDel('darlehen', i)}</div>`).join('')}
+      <button type="button" class="ghost" data-im-addrow="darlehen" style="align-self:flex-start">+ Darlehen</button></div></fieldset>
+    <fieldset><legend>Notiz</legend><label class="field" style="grid-column:1/-1"><span class="lbl">Notiz</span><input class="inp" type="text" data-f="notiz" maxlength="300" value="${esc(o.notiz || '')}"></label></fieldset>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line2)">
+      <button class="btn" type="submit" id="imSave" style="padding:0 22px">${o.id ? 'Änderungen speichern' : (o.status === 'bestand' ? 'Als Immobilie speichern' : 'Kalkulation speichern')}</button>
+      ${o.id ? `<button class="ghost danger" type="button" id="imDelete" style="margin-left:auto;height:48px">Löschen</button>` : ''}</div>`;
+}
+function imLeseFeld(el) {
+  const o = im.entwurf, f = el.dataset.f; let v = el.value;
+  if (el.type === 'number') v = el.value === '' ? '' : (el.hasAttribute('data-pct') ? nz(el.value) / 100 : nz(el.value));
+  if (f === 'umlagefaehig') v = el.value === '1';
+  if (el.dataset.row) { o[el.dataset.row][+el.dataset.i][f] = v; } else o[f] = v;
+}
+function renderImmoLive() {
+  const o = im.entwurf, r = immoRechnen(o), box = $('imLive'); if (!box) return;
+  const luecke = r.finanzierungsLuecke;
+  box.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h3 class="ct">Ergebnis</h3><span class="lbl">rechnet live</span></div>
+      <div class="im-kv"><div><span>Cashflow n. St.</span><b style="color:${r.cfNSt >= 0 ? 'var(--v-green)' : 'var(--v-red)'}">${eurS(r.cfNSt)}</b></div><div><span>Vermögenszuwachs p. a.</span><b>${eur0(r.vermZuwachs)}</b></div>
+        <div><span>Bruttorendite</span><b>${pctS(r.brutto, 2)}</b></div><div><span>Faktor</span><b>${r.faktor ? r.faktor.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : '–'}</b></div>
+        <div><span>Nettorendite</span><b>${pctS(r.netto, 2)}</b></div><div><span>EK-Rendite p. a.</span><b>${pctS(r.ekRendite)}</b></div>
+        <div><span>Kapitaldienst / Monat</span><b>${eur(r.darlehen.reduce((s, d) => s + d.rate, 0))}</b></div><div><span>Schuldenfrei</span><b>${r.volltilgung || '–'}</b></div></div>
+      <div class="im-wf">${kvRow('Gesamtinvestition inkl. Renovierung', eur0(r.gesamtInv))}${kvRow('Darlehen + Eigenkapital', eur0(r.darlehenSumme + r.ek))}
+        ${Math.abs(luecke) > 1 ? kvRow(luecke > 0 ? 'Noch nicht finanziert' : 'Überfinanziert', `<span class="${luecke > 0 ? 'im-warn' : 'im-ok'}">${eur0(Math.abs(luecke))}</span>`) : kvRow('Finanzierung', '<span class="im-ok">deckt alles</span>')}</div>
+      ${r.tragfaehig ? '' : '<span class="im-pill im-bad">Eine Rate deckt nicht einmal die Zinsen</span>'}</div>
+    ${imWasserfall('Cashflow pro Monat', { warm: r.warm, bewirt: r.bewirt, zins: r.zinsM, tilg: r.tilgM, cfOp: r.cfOp, steuer: r.steuerM, cfNSt: r.cfNSt, bewSt: r.bewirtSteuer, afa: r.afaJahr / 12, zvE: r.zvE, satz: nz(o.grenzsteuersatz) })}
+    ${imGrenzeHtml(o, r)}`;
+}
+
+/* ---------- Ereignisse ---------- */
+async function imCall(p, msg, danach) {
+  if (im.busy) return; im.busy = true;
+  try { const d = await p; im.data = d; if (danach) danach(d); renderImmo(); if (msg) toast(msg); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  im.busy = false;
+}
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-im-open],[data-im-tab],#imClose,#imNew,[data-im-addrow],[data-im-delrow],#imDelete,[data-im-spanne]');
+  if (!t) { if (ev.target.id === 'imModal') closeImmo(); return; }
+  if (t.dataset.imOpen) openImmo(t.dataset.imOpen);
+  else if (t.id === 'imNew') openImmo('neu');
+  else if (t.id === 'imClose') closeImmo();
+  else if (t.dataset.imTab) { im.tab = t.dataset.imTab; renderImmoModal(); }
+  else if (t.dataset.imSpanne) { im.spanne = +t.dataset.imSpanne; document.querySelectorAll('[data-im-spanne]').forEach((b) => b.setAttribute('aria-pressed', b === t)); renderImmo(); }
+  else if (t.dataset.imAddrow) {
+    const leer = { investitionen: { was: '', kosten: 0, steuerlich: 'sofort', wert: 0 }, kosten: { name: '', betrag: 0, umlagefaehig: false }, darlehen: { name: 'Darlehen ' + (['I', 'II', 'III', 'IV', 'V'][(im.entwurf.darlehen || []).length] || ''), summe: 0, zins: 0.04, tilgung: 0.02, rate: '', zinsbindung_bis: '' } }[t.dataset.imAddrow];
+    (im.entwurf[t.dataset.imAddrow] = im.entwurf[t.dataset.imAddrow] || []).push(leer); renderImmoTab();
+  } else if (t.dataset.imDelrow) { im.entwurf[t.dataset.imDelrow].splice(+t.dataset.i, 1); renderImmoTab(); }
+  else if (t.id === 'imDelete') {
+    if (t.dataset.sicher !== '1') { t.dataset.sicher = '1'; t.textContent = 'Wirklich löschen? Drive-Ordner bleibt'; return; }
+    const id = im.entwurf.id; closeImmo(); imCall(api.immoDelete(id), 'Gelöscht');
+  }
+});
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (!el.dataset || el.dataset.f === undefined || !el.closest('#imForm')) return;
+  imLeseFeld(el); renderImmoLive();
+});
+document.addEventListener('change', (ev) => {
+  const el = ev.target;
+  if (el.id === 'imJahr') { im.jahr = +el.value; renderImmoTab(); return; }
+  if (el.dataset && el.dataset.f !== undefined && el.closest('#imForm') && el.tagName === 'SELECT') { imLeseFeld(el); renderImmoLive(); }
+});
+document.addEventListener('submit', async (ev) => {
+  if (ev.target.id === 'imForm') {
+    ev.preventDefault();
+    const o = im.entwurf; if (!String(o.name || o.kuerzel || '').trim()) { toast('Bitte einen Namen oder ein Kürzel eintragen.'); return; }
+    imCall(api.immoSave(o), 'Gespeichert', (d) => { const s = d.liste.find((x) => x.id === d.gespeichert); if (s) { im.offen = s.id; im.entwurf = JSON.parse(JSON.stringify(s)); } });
+  } else if (ev.target.id === 'imUpload') {
+    ev.preventDefault();
+    const f = ev.target, file = f.elements.datei.files[0], id = im.entwurf.id; if (!file) return;
+    if (file.size > 20 * 1048576) { toast('Datei ist größer als 20 MB.'); return; }
+    const b = $('imUpBtn'); b.disabled = true; b.textContent = 'Lade hoch …';
+    const b64 = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result).split(',')[1]); rd.onerror = rej; rd.readAsDataURL(file); });
+    api.immoUpload(id, f.elements.ordner.value, file.name, file.type, b64).then((d) => { im.docs[id] = d; renderImmoDocs(id); toast(file.name + ' hochgeladen'); })
+      .catch((err) => { toast('Upload fehlgeschlagen: ' + (err.message || err)); b.disabled = false; b.textContent = 'Hochladen'; });
+  }
+});
+document.addEventListener('keydown', (ev) => {
+  if ($('imModal').hidden) return;
+  if (ev.key === 'Escape') { ev.stopPropagation(); closeImmo(); }
+  if (ev.key === 'Tab') {   // Fokus im Fenster halten
+    const f = [...$('imModal').querySelectorAll('button,a[href],input,select,textarea')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+    else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+  }
+});
+if ((location.hash || '').slice(1) === 'immobilien') loadImmo();
+</script>

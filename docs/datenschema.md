@@ -21,6 +21,10 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `depot_ziele` | branche, ziel_prozent | Zielaufteilung fürs Rebalancing |
 | `dividenden_termine` | isin, ticker, ex_datum, zahl_datum, betrag, waehrung, quelle, abgerufen_am | Angekündigte Dividenden (täglich um 5 Uhr aktualisiert) |
 | `einkauf_basis` | id, artikel, menge, kategorie, notiz, aktiv, reihenfolge | Basis-Bestellung für den REWE Lieferservice; Rhythmus in `einstellungen.einkauf_rhythmus_tage`, letzte Bestellung in `meta.einkauf_letzte_bestellung` |
+| `immobilien` | id, kuerzel, name, adresse, status, art, kaufdatum, wohnflaeche, garage, kaufpreis, makler_pct, notar_pct, grundbuch_pct, grest_pct, sonstige_nk_pct, kaltmiete, umlagefaehig_miete, afa_satz, gebaeudeanteil, mietausfall_pct, ihr_qm_jahr, weg_ruecklage, kostensteigerung, mietsteigerung, wertsteigerung, grenzsteuersatz, eigenkapital, notiz, ordner_id, geaendert_am | Objekte und Kalkulationen (status bestand/kalkulation), Aufbau wie „Finale Berechnung.xlsx“. Prozente als Dezimalzahl |
+| `immo_darlehen` | id, immobilie_id, name, summe, zins, tilgung, rate, zinsbindung_bis, start | Annuitätendarlehen je Objekt |
+| `immo_investitionen` | id, immobilie_id, was, kosten, steuerlich, wert, datum | Anfängliche Investitionen (sofort absetzbar oder aktiviert) |
+| `immo_kosten` | id, immobilie_id, name, betrag, umlagefaehig | Laufende Bewirtschaftungskosten pro Monat |
 | `training_einheiten` | id, name, wochentag, reihenfolge | Trainingstage (1 = Montag) |
 | `training_uebungen` | id, einheit_id, name, gewicht, saetze, wdh, schritt_kg, reihenfolge, aktiv | Übungen je Einheit; gleichnamige Übungen teilen das Gewicht |
 | `training_log` | id, datum, einheit_id, uebung_id, uebung, gewicht, saetze, wdh, erstellt_am | Eine Zeile je Übung pro bestätigtem Training, Basis für die Fortschrittskurve |

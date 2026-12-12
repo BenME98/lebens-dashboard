@@ -412,6 +412,27 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
   <div id="ext-einkauf"></div>
 </div>
 
+<div class="view" data-view="immobilien" hidden style="display:flex;flex-direction:column;gap:20px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="sec" style="flex:1;margin:0">Immobilien · Portfolio</h2><button type="button" class="btn" id="imNew" style="padding:0 20px;height:44px">+ Neue Immobilie kalkulieren</button></div>
+  <section class="kpis" id="imKpis"></section>
+  <section class="card" style="--glow:rgba(51,140,237,.18);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 class="ct">Finanzierung aller Immobilien</h2><div class="muted" style="margin-top:4px">Kumuliert über alle Objekte im Bestand</div></div>
+      <div role="group" aria-label="Zeitraum" style="display:inline-flex;gap:4px;background:var(--in);padding:4px;border-radius:10px"><button type="button" class="imseg" data-im-spanne="10" aria-pressed="false">10 J.</button><button type="button" class="imseg" data-im-spanne="20" aria-pressed="false">20 J.</button><button type="button" class="imseg" data-im-spanne="30" aria-pressed="true">30 J.</button><button type="button" class="imseg" data-im-spanne="40" aria-pressed="false">40 J.</button></div></div>
+    <div class="row" style="gap:24px">
+      <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="ct" style="font-size:14px">Kreditrate pro Monat: Zins und Tilgung</h3>
+        <div class="legend"><span><i class="sw" style="background:#e76624"></i>Zinsen</span><span><i class="sw" style="background:#00a888"></i>Tilgung</span><span>Ø je Jahr</span></div><div id="imChartRate"></div></div>
+      <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="ct" style="font-size:14px">Restschuld gegen Immobilienwert</h3>
+        <div class="legend"><span><i class="sw" style="background:#338ced"></i>Restschuld</span><span><i class="sw" style="background:#9887ef"></i>Wert (geschätzt)</span><span><i class="sw" style="background:rgba(0,168,136,.3)"></i>Eigenkapital im Objekt</span></div><div id="imChartRest"></div><div class="muted" id="imRestInfo" style="font-size:12.5px"></div></div>
+    </div>
+  </section>
+  <h2 class="sec">Meine Immobilien</h2>
+  <section class="im-grid" id="imTiles"></section>
+  <h2 class="sec">Kalkulationen</h2>
+  <section class="im-grid" id="imCalcs"></section>
+  <div id="ext-immobilien"></div>
+</div>
+<div class="im-modal" id="imModal" hidden></div>
+
 <div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
 </main>
@@ -450,7 +471,12 @@ const api = (() => {
     einkauf: () => call('api_einkauf'),
     einkaufSave: (a) => call('api_einkaufSave', a),
     einkaufDelete: (id) => call('api_einkaufDelete', id),
-    einkaufBestellt: () => call('api_einkaufBestellt')
+    einkaufBestellt: () => call('api_einkaufBestellt'),
+    immobilien: () => call('api_immobilien'),
+    immoSave: (o) => call('api_immoSave', o),
+    immoDelete: (id) => call('api_immoDelete', id),
+    immoDokumente: (id) => call('api_immoDokumente', id),
+    immoUpload: (id, ordner, name, mime, b64) => call('api_immoUpload', id, ordner, name, mime, b64)
   };
   // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
 })();
@@ -616,7 +642,7 @@ function renderBlueprint(m) {
 }
 
 function renderExtensions() {
-  ['cashflow', 'aktien', 'versicherungen', 'sport', 'einkauf'].forEach((id) => {
+  ['cashflow', 'aktien', 'versicherungen', 'sport', 'einkauf', 'immobilien'].forEach((id) => {
     const m = MODULES.find((x) => x.id === id), el = $('ext-' + id);
     if (m && el) el.innerHTML = `<h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(m)}`;
   });
@@ -663,7 +689,7 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
@@ -671,6 +697,7 @@ function route() {
   if (v === 'sport') loadSport();
   if (v === 'aktien') loadDepotExtras();
   if (v === 'einkauf') loadEinkauf();
+  if (v === 'immobilien' && typeof loadImmo === 'function') loadImmo();   // Immobilien.html wird nach diesem Skript geladen
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -1294,5 +1321,6 @@ api.bootstrap().then((b) => {
   buildNav(); route(); render(); renderHinweise(); renderSettings(); tick();
 }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
 </script>
+<?!= include('Immobilien'); ?>
 </body>
 </html>

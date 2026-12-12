@@ -27,7 +27,7 @@ Neue Lebensbereiche kommen als eigene Tabellen, eigene `api_*`-Funktionen und ei
 3. **Bereitstellen → Neue Bereitstellung → Web-App** (Ausführen als: Ich, Zugriff: Nur ich).
 4. URL als Lesezeichen speichern, am Smartphone „Zum Home-Bildschirm hinzufügen“.
 
-Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, HTML-Dateien `Index` und `Modules`, dazu `appsscript.json`.
+Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, HTML-Dateien `Index`, `Modules` und `Immobilien`, dazu `appsscript.json`.
 Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabelle das Apps-Script-Projekt gebunden ist.
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
@@ -79,6 +79,6 @@ Verarbeitete Dateien landen im Unterordner `verarbeitet`.
 
 | Pfad | Zweck |
 |---|---|
-| `apps-script/` | Web-App: Backend (`Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`), Frontend (`Index.html`, `Modules.html`), Manifest |
+| `apps-script/` | Web-App: Backend (`Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`), Frontend (`Index.html`, `Modules.html`, `Immobilien.html`), Manifest |
 | `docs/datenschema.md` | Tabellen und Spalten der Datenbasis |
 | `tools/import_finanzen.py` | Einmaliger Import aus der alten Tabelle „Finanzen“ |
