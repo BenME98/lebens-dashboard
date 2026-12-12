@@ -16,7 +16,9 @@ function include(name) {
 
 /** Alles für den Start der App in einem Aufruf. */
 function api_bootstrap() {
-  return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen() };
+  var sport = null;
+  try { sport = api_sport(); } catch (e) { console.warn('Sport: ' + e); }
+  return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport };
 }
 
 function doGet() {

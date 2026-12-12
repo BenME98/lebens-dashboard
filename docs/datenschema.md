@@ -17,6 +17,11 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `tr_transaktionen` | transaction_id, datetime, date, category, type, asset_class, name, symbol, shares, price, amount, fee, tax, … , importiert_am | Rohdaten aus dem Trade-Republic-Export, eindeutig über transaction_id |
 | `depot_positionen` | isin, name, art, anzahl, einstand, dividenden_gesamt, erster_kauf | Abgeleitet: offene Positionen (bei jedem Import neu berechnet) |
 | `depot_dividenden` | datum, isin, name, brutto, steuer, netto | Abgeleitet: jede Ausschüttung. Ersetzt `dividenden` und `dividenden_monat` als Quelle |
+| `training_einheiten` | id, name, wochentag, reihenfolge | Trainingstage (1 = Montag) |
+| `training_uebungen` | id, einheit_id, name, gewicht, saetze, wdh, schritt_kg, reihenfolge, aktiv | Übungen je Einheit; gleichnamige Übungen teilen das Gewicht |
+| `training_log` | id, datum, einheit_id, uebung_id, uebung, gewicht, saetze, wdh, erstellt_am | Eine Zeile je Übung pro bestätigtem Training, Basis für die Fortschrittskurve |
+| `training_gewichte` | id, datum, uebung, gewicht_alt, gewicht_neu | Jede Gewichtsänderung, Basis für das Steigerungsintervall |
+| `ernaehrung_log` | id, datum, protein_g, kcal, label, erstellt_am | Protein-Tracker |
 | `einstellungen` | schluessel, wert | Vom Nutzer pflegbar über die Einstellungen-Seite (Name, Kinder, Push-Kanal, Schwellenwerte) |
 | `meta` | schluessel, wert | Schema-Version, Herkunft, Depot-Kennzahlen (`tr_einstand`, `tr_guthaben`, `tr_letzter_import` …) |
 

@@ -83,6 +83,19 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 .chip:hover{border-color:var(--line3)}
 .tag{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 7px}
 .tag.live{color:var(--v-green);background:rgba(83,197,86,.14)}.tag.teil{color:var(--v-blue);background:rgba(51,140,237,.16)}.tag.blueprint{color:var(--tx3);background:var(--line2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line3);background:transparent;color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px}
+.tab small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu2)}
+.tab.on{background:rgba(0,168,136,.14);border-color:rgba(0,168,136,.6);color:var(--tx-strong)}
+.ub{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line3);border-radius:12px;overflow:hidden}
+.stepper button{width:40px;height:40px;border:0;background:var(--surf);color:var(--tx);font-size:18px;cursor:pointer}
+.stepper button:hover{background:var(--line2)}
+.stepper span{min-width:76px;text-align:center;font-weight:700}
+.icon-btn{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mu);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--line2);color:var(--tx)}
+.done-btn{height:56px;border:0;border-radius:14px;background:#00a888;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 0 28px rgba(0,168,136,.35);display:flex;align-items:center;justify-content:center;gap:10px}
+.done-btn.ok{background:var(--surf);color:var(--v-green);box-shadow:none;border:1px solid rgba(83,197,86,.5)}
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .fcard{background:var(--surf);border:1px dashed var(--line3);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
 .menu{display:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);align-items:center;justify-content:center;cursor:pointer}
@@ -238,6 +251,7 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
       <div style="display:flex;flex-wrap:wrap;gap:10px">
         <a class="chip" href="#cashflow">Buchung erfassen</a>
         <a class="chip" href="#aktien">Depot importieren</a>
+        <a class="chip" href="#sport">Training abhaken</a>
         <a class="chip" href="#versicherungen">Verträge ansehen</a>
         <a class="chip" href="#einstellungen">Einstellungen</a>
       </div>
@@ -283,6 +297,38 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
   </section>
 </div>
 
+<div class="view" data-view="sport" hidden style="display:flex;flex-direction:column;gap:20px">
+  <h2 class="sec">Sport &amp; Gym</h2>
+  <section class="kpis" id="spKpis"></section>
+  <section class="row">
+    <div class="card" style="--glow:rgba(0,168,136,.22);flex:999 1 560px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="ct">Trainingsplan</h2><span class="lbl" id="spZuletzt"></span></div>
+      <div class="tabs" id="spTabs" role="tablist" aria-label="Einheiten"></div>
+      <div id="spList"></div>
+      <button type="button" class="ghost" id="spAdd" style="align-self:flex-start">+ Übung hinzufügen</button>
+      <div id="spDone"></div>
+    </div>
+    <div class="card" style="--glow:rgba(242,166,0,.2);flex:1 1 340px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Gewichtssteigerung</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label class="field"><span class="lbl">Intervall</span><select class="inp" id="spIntervall"><option value="1">alle 1 Woche</option><option value="2">alle 2 Wochen</option><option value="3">alle 3 Wochen</option><option value="4">alle 4 Wochen</option><option value="5">alle 5 Wochen</option><option value="6">alle 6 Wochen</option><option value="8">alle 8 Wochen</option></select></label>
+        <label class="field"><span class="lbl">Hinweis vorher</span><select class="inp" id="spVorlauf"><option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></label>
+      </div>
+      <div id="spSteig" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+  </section>
+  <section class="row">
+    <div class="card" style="--glow:rgba(51,140,237,.2);flex:999 1 560px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="ct">Fortschritt</h2>
+        <select class="inp" id="spUebSel" style="width:auto;min-width:220px" aria-label="Übung auswählen"></select></div>
+      <div id="spChart" style="position:relative"></div>
+      <div class="muted" id="spChartInfo"></div>
+    </div>
+    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 340px;display:flex;flex-direction:column;gap:14px" id="spErn"></div>
+  </section>
+  <div id="ext-sport"></div>
+</div>
+
 <div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
 </main>
@@ -304,7 +350,14 @@ const api = (() => {
     importTradeRepublic: () => call('api_importTradeRepublic'),
     bootstrap: () => call('api_bootstrap'),
     hinweise: () => call('api_hinweise'),
-    saveEinstellungen: (w) => call('api_saveEinstellungen', w)
+    saveEinstellungen: (w) => call('api_saveEinstellungen', w),
+    sport: () => call('api_sport'),
+    sportSaveUebung: (u) => call('api_sportSaveUebung', u),
+    sportDeleteUebung: (id) => call('api_sportDeleteUebung', id),
+    sportAbsolviert: (e) => call('api_sportAbsolviert', e),
+    sportUndo: (e, d) => call('api_sportUndo', e, d),
+    proteinAdd: (p) => call('api_proteinAdd', p),
+    proteinDelete: (id) => call('api_proteinDelete', id)
   };
   // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
 })();
@@ -469,7 +522,7 @@ function renderBlueprint(m) {
 }
 
 function renderExtensions() {
-  ['cashflow', 'aktien', 'versicherungen'].forEach((id) => {
+  ['cashflow', 'aktien', 'versicherungen', 'sport'].forEach((id) => {
     const m = MODULES.find((x) => x.id === id), el = $('ext-' + id);
     if (m && el) el.innerHTML = `<h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(m)}`;
   });
@@ -499,7 +552,8 @@ function renderDashboard() {
     kpi('#338ced', 'rgba(51,140,237,.25)', 'Vermögen', last ? eur(last.gesamt).replace(',00', '') : '–', 'var(--v-blue)', last ? 'Stand ' + monatTxt(last.monat) : 'Noch kein Snapshot', last ? Math.min(1, last.gesamt / 100000) : null),
     kpi('var(--v-green)', 'rgba(83,197,86,.22)', 'Überschuss / Monat', eur(d.plan.ueberschuss), 'var(--v-green)', 'Sparquote ' + (d.plan.sparquote * 100).toFixed(1).replace('.', ',') + ' %'),
     kpi('#9887ef', 'rgba(152,135,239,.28)', 'Dividenden ' + new Date().getFullYear(), dp ? eur(dp.dividendenJahr) : '–', 'var(--v-violet)', dp ? dp.positionen.length + ' Positionen im Depot' : 'Depot noch nicht importiert'),
-    kpi('#f2a600', 'rgba(242,166,0,.22)', 'Module', live + ' / ' + MODULES.length, 'var(--v-amber)', 'live, der Rest ist als Blueprint vorbereitet', live / MODULES.length)
+    sp.data ? (() => { const n = naechsteEinheit(sp.data); const hw = isoWd(sp.data.heute); return kpi('#00a888', 'rgba(0,168,136,.25)', 'Training', n ? esc(n.name) : '–', 'var(--v-aqua)', (n && n.wochentag === hw ? 'Heute' : n ? TAGE_L[n.wochentag] : '') + ' · Woche ' + sp.data.woche.absolviert + '/' + sp.data.woche.ziel, sp.data.woche.ziel ? sp.data.woche.absolviert / sp.data.woche.ziel : 0); })()
+      : kpi('#f2a600', 'rgba(242,166,0,.22)', 'Module', live + ' / ' + MODULES.length, 'var(--v-amber)', 'live, der Rest ist als Blueprint vorbereitet', live / MODULES.length)
   ].join('');
   const mods = moduleList();
   $('dashBereiche').innerHTML = GROUPS.map((g) => {
@@ -523,11 +577,12 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
   document.querySelectorAll('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
+  if (v === 'sport') loadSport();
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -540,6 +595,191 @@ $('shade').addEventListener('click', () => document.body.classList.remove('nav-o
 $('bellBtn').addEventListener('click', (e) => { e.stopPropagation(); const p = $('bellPanel'); p.hidden = !p.hidden; $('bellBtn').setAttribute('aria-expanded', !p.hidden); });
 document.addEventListener('click', (e) => { if (!e.target.closest('#bellPanel')) closeBell(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBell(); document.body.classList.remove('nav-open'); } });
+/* ---------- Sport ---------- */
+const TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const TAGE_L = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const PROTEIN_QUICK = [
+  ['Tofu 200 g', 30, 280], ['Tempeh 150 g', 28, 285], ['Seitan 100 g', 25, 120], ['Sojaschnetzel 50 g', 25, 170],
+  ['Linsen 250 g gekocht', 22, 290], ['Erbsenprotein-Shake', 24, 115], ['Edamame 150 g', 17, 180], ['Haferflocken + Sojamilch', 21, 420]
+];
+const fmtKg = (v) => v === null || v === undefined || v === '' ? '–' : String(v).replace('.', ',') + ' kg';
+const fmtD = (d) => d ? d.split('-').reverse().join('.') : '';
+const isoWd = (d) => ((new Date(d + 'T12:00:00').getDay() + 6) % 7) + 1;
+let sp = { data: null, einheit: null, edit: null, uebung: null, busy: false };
+
+function volumenSpass(kg) {
+  if (kg <= 0) return 'Noch nichts bewegt diese Woche';
+  if (kg < 3000) return '≈ ' + Math.max(1, Math.round(kg / 300)) + ' Konzertflügel';
+  if (kg < 12000) return '≈ ' + String(Math.round(kg / 1200 * 10) / 10).replace('.', ',') + ' Kleinwagen';
+  return '≈ ' + String(Math.round(kg / 6000 * 10) / 10).replace('.', ',') + ' Elefanten';
+}
+
+function naechsteEinheit(d) {
+  const heute = isoWd(d.heute);
+  const sorted = d.einheiten.slice().sort((a, b) => ((a.wochentag - heute + 7) % 7) - ((b.wochentag - heute + 7) % 7));
+  return sorted[0];
+}
+
+async function spCall(p) {
+  if (sp.busy) return; sp.busy = true;
+  try { sp.data = await p; renderSport(); renderDashboard(); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  sp.busy = false;
+}
+
+function loadSport() {
+  if (sp.data) return renderSport();
+  $('spList').innerHTML = '<p class="muted">Lade Trainingsplan …</p>';
+  api.sport().then((d) => { sp.data = d; renderSport(); }).catch((err) => toast('Sport laden fehlgeschlagen: ' + (err.message || err)));
+}
+
+function renderSport() {
+  const d = sp.data; if (!d) return;
+  const next = naechsteEinheit(d);
+  if (!sp.einheit || !d.einheiten.some((e) => e.id === sp.einheit)) sp.einheit = next ? next.id : (d.einheiten[0] || {}).id;
+  const heuteWd = isoWd(d.heute), heuteDone = d.sessions.filter((s) => s.datum === d.heute);
+  const nextTxt = next ? (next.wochentag === heuteWd ? 'Heute' : TAGE_L[next.wochentag]) : '–';
+  $('spKpis').innerHTML = [
+    kpi('#00a888', 'rgba(0,168,136,.25)', 'Nächstes Training', next ? esc(next.name) : '–', 'var(--v-aqua)', nextTxt + (next && heuteDone.some((s) => s.einheit_id === next.id) ? ' · erledigt' : '')),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Diese Woche', d.woche.absolviert + ' / ' + d.woche.ziel, 'var(--v-blue)', d.woche.absolviert >= d.woche.ziel ? 'Wochenziel geschafft' : (d.woche.ziel - d.woche.absolviert) + ' Einheiten offen', d.woche.ziel ? d.woche.absolviert / d.woche.ziel : 0),
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Serie', d.serie + (d.serie === 1 ? ' Woche' : ' Wochen'), 'var(--v-orange)', 'in Folge mit erreichtem Wochenziel'),
+    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Bewegt diese Woche', (d.woche.volumen / 1000).toFixed(1).replace('.', ',') + ' t', 'var(--v-violet)', volumenSpass(d.woche.volumen))
+  ].join('');
+
+  $('spTabs').innerHTML = d.einheiten.map((e) => `<button type="button" role="tab" class="tab ${e.id === sp.einheit ? 'on' : ''}" aria-selected="${e.id === sp.einheit}" data-einheit="${esc(e.id)}"><small>${TAGE[e.wochentag]}${e.wochentag === heuteWd ? ' · heute' : ''}</small>${esc(e.name)}</button>`).join('');
+  const e = d.einheiten.find((x) => x.id === sp.einheit);
+  $('spZuletzt').textContent = e && e.zuletzt ? 'Zuletzt: ' + fmtD(e.zuletzt) : 'Noch nicht absolviert';
+  $('spList').innerHTML = e.uebungen.map((u) => sp.edit === u.id ? editRow(u) : `
+    <div class="ub">
+      <div style="min-width:0"><div style="font-size:14.5px;font-weight:600">${esc(u.name)}</div><div class="muted" style="font-size:12px">${u.saetze} × ${esc(u.wdh)} Wdh.</div></div>
+      ${u.gewicht === null ? '<span class="muted" style="font-size:13px;padding-right:8px">ohne Gewicht</span>' : `<div class="stepper"><button type="button" data-step="-1" data-id="${esc(u.id)}" aria-label="${esc(u.name)} leichter">−</button><span class="mono">${fmtKg(u.gewicht)}</span><button type="button" data-step="1" data-id="${esc(u.id)}" aria-label="${esc(u.name)} schwerer">+</button></div>`}
+      <button type="button" class="icon-btn" data-edit="${esc(u.id)}" aria-label="${esc(u.name)} bearbeiten"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+    </div>`).join('') + (sp.edit === 'neu' ? editRow({ id: '', name: '', gewicht: '', saetze: 3, wdh: '8-12', schritt: 2.5 }) : '');
+  const done = heuteDone.some((s) => s.einheit_id === e.id);
+  $('spDone').innerHTML = done
+    ? `<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="done-btn ok" style="flex:1 1 240px" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Heute erledigt. Stark!</div><button type="button" class="ghost" id="spUndo" style="height:56px">Rückgängig</button></div>`
+    : `<button type="button" class="done-btn" id="spDoneBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>${esc(e.name)} heute absolviert</button>`;
+
+  // Steigerungen
+  $('spIntervall').value = String(d.einstellungen.intervallWochen || 3);
+  $('spVorlauf').value = String(d.einstellungen.vorlaufTage || 3);
+  const iv = (d.einstellungen.intervallWochen || 3) * 7;
+  $('spSteig').innerHTML = d.steigerungen.slice(0, 6).map((s) => {
+    const pct = Math.max(0, Math.min(100, (iv - s.tage) / iv * 100));
+    const col = s.tage <= 0 ? '#eb6263' : s.tage <= (d.einstellungen.vorlaufTage || 3) ? '#f2a600' : '#00a888';
+    return `<div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="font-size:13.5px;font-weight:600">${esc(s.uebung)}</span><span class="mono" style="font-size:12.5px;color:var(--mu)">${fmtKg(s.gewicht)} → <strong style="color:var(--tx)">${fmtKg(s.naechstes)}</strong></span></div>
+      <svg viewBox="0 0 100 6" preserveAspectRatio="none" style="width:100%;height:6px;display:block" aria-hidden="true"><rect width="100" height="6" rx="3" fill="var(--line)"/><rect width="${pct.toFixed(1)}" height="6" rx="3" fill="${col}"/></svg>
+      <span style="font-size:11.5px;color:var(--mu)">${s.tage < 0 ? 'seit ' + (-s.tage) + ' Tagen fällig' : s.tage === 0 ? 'heute fällig' : 'in ' + s.tage + (s.tage === 1 ? ' Tag' : ' Tagen') + ' · ' + fmtD(s.faellig)} · ${s.einheitenSeither} Einheiten seit Steigerung</span></div>`;
+  }).join('') + (d.steigerungen.length > 6 ? `<span class="muted" style="font-size:12px">+ ${d.steigerungen.length - 6} weitere Übungen</span>` : '');
+
+  // Fortschritt
+  const namen = [...new Set(d.einheiten.flatMap((x) => x.uebungen.filter((u) => u.gewicht !== null).map((u) => u.name)))];
+  if (!sp.uebung || !namen.includes(sp.uebung)) sp.uebung = namen.find((n) => (d.verlauf[n] || []).length) || namen[0];
+  $('spUebSel').innerHTML = namen.map((n) => `<option ${n === sp.uebung ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  renderSportChart();
+  renderErnaehrung();
+}
+
+function editRow(u) {
+  return `<form class="ub" data-form="${esc(u.id)}" style="grid-template-columns:1fr;gap:10px;background:var(--surf);border-radius:12px;padding:14px;border:1px solid var(--line3);margin:6px 0">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">
+      <label class="field" style="grid-column:1/-1"><span class="lbl">Übung</span><input class="inp" name="name" required maxlength="60" value="${esc(u.name)}"></label>
+      <label class="field"><span class="lbl">Gewicht kg</span><input class="inp" name="gewicht" type="number" step="0.5" min="0" value="${u.gewicht === null ? '' : esc(u.gewicht)}" placeholder="leer = ohne"></label>
+      <label class="field"><span class="lbl">Sätze</span><input class="inp" name="saetze" type="number" min="1" max="10" value="${esc(u.saetze)}"></label>
+      <label class="field"><span class="lbl">Wdh.</span><input class="inp" name="wdh" maxlength="10" value="${esc(u.wdh)}"></label>
+      <label class="field"><span class="lbl">Schritt kg</span><input class="inp" name="schritt" type="number" step="0.5" min="0.5" value="${esc(u.schritt)}"></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="submit">Speichern</button><button class="ghost" type="button" data-cancel style="border-color:var(--line3);background:transparent;color:var(--mu)">Abbrechen</button>
+    ${u.id ? `<button class="ghost" type="button" data-del="${esc(u.id)}" style="margin-left:auto;border-color:rgba(235,98,99,.5);background:rgba(235,98,99,.1);color:var(--v-red)">Entfernen</button>` : ''}</div>
+  </form>`;
+}
+
+function renderSportChart() {
+  const d = sp.data, pts = (d.verlauf[sp.uebung] || []);
+  const box = $('spChart');
+  if (!pts.length) {
+    box.innerHTML = `<div class="empty" style="min-height:200px"><span>Noch keine Einträge für ${esc(sp.uebung || 'diese Übung')}.</span><span class="muted">Jedes bestätigte Training wird hier zu einem Punkt.</span></div>`;
+    $('spChartInfo').textContent = ''; return;
+  }
+  const W = 640, H = 240, x0 = 48, x1 = 624, yT = 16, yB = 204;
+  const vals = pts.map((p) => p.gewicht), lo = Math.floor(Math.min(...vals) * 0.9 / 5) * 5, hi = Math.ceil(Math.max(...vals) * 1.05 / 5) * 5 || 5;
+  const t0 = new Date(pts[0].datum).getTime(), t1 = new Date(pts[pts.length - 1].datum).getTime();
+  const X = (p) => pts.length === 1 ? (x0 + x1) / 2 : x0 + (new Date(p.datum).getTime() - t0) / (t1 - t0) * (x1 - x0);
+  const Y = (v) => yB - (v - lo) / Math.max(1, hi - lo) * (yB - yT);
+  let path = '';
+  pts.forEach((p, i) => { path += (i ? 'H' + X(p).toFixed(1) + 'V' : 'M' + X(p).toFixed(1) + ',') + Y(p.gewicht).toFixed(1); });
+  let grid = '';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; grid += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i ? 'var(--line)' : 'var(--axis)'}"/><text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mu)">${Math.round(v * 10) / 10}</text>`; }
+  const lab = [pts[0], pts[pts.length - 1]].filter((p, i, a) => i === 0 || p !== a[0]);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Gewichtsverlauf ${esc(sp.uebung)}: ${pts.map((p) => fmtD(p.datum) + ' ' + fmtKg(p.gewicht)).join(', ')}">${grid}
+    ${lab.map((p) => `<text x="${X(p)}" y="${H - 14}" text-anchor="middle" font-size="11" fill="var(--mu)">${fmtD(p.datum).slice(0, 6)}</text>`).join('')}
+    <path d="${path}" fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map((p) => `<circle cx="${X(p)}" cy="${Y(p.gewicht)}" r="5" fill="#00a888" stroke="var(--card)" stroke-width="2"><title>${fmtD(p.datum)}: ${fmtKg(p.gewicht)}</title></circle>`).join('')}</svg>`;
+  const diff = vals[vals.length - 1] - vals[0];
+  $('spChartInfo').textContent = pts.length + (pts.length === 1 ? ' Training' : ' Trainings') + ' · Bestwert ' + fmtKg(Math.max(...vals)) + (diff > 0 ? ' · +' + fmtKg(Math.round(diff * 10) / 10) + ' seit ' + fmtD(pts[0].datum) : '');
+}
+
+function renderErnaehrung() {
+  const n = sp.data.ernaehrung, z = n.ziele, box = $('spErn');
+  const head = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ct">Ernährung</h2><span class="lbl">${esc(n.profil.ernaehrung)} · Muskelaufbau</span></div>`;
+  if (!z) {
+    box.innerHTML = head + `<p class="muted" style="margin:0;line-height:1.5">Für dein Kalorien- und Proteinziel fehlt nur noch dein Körpergewicht (${n.profil.cm} cm, ${n.profil.alter} Jahre sind hinterlegt).</p>
+      <form id="kgForm" style="display:flex;gap:10px;align-items:flex-end"><label class="field" style="flex:1"><span class="lbl">Körpergewicht kg</span><input class="inp" name="kg" type="number" min="40" max="200" step="0.1" required></label><button class="ghost" type="submit" style="height:44px">Speichern</button></form>`;
+    return;
+  }
+  const pct = Math.min(1, n.heute.protein / z.protein), c = 2 * Math.PI * 34;
+  box.innerHTML = head + `
+    <div style="display:flex;align-items:center;gap:18px">
+      <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="Protein heute ${Math.round(n.heute.protein)} von ${z.protein} Gramm" style="flex:none"><circle cx="44" cy="44" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="44" cy="44" r="34" fill="none" stroke="#9887ef" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"/><text x="44" y="48" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx-strong)" font-family="JetBrains Mono,monospace">${Math.round(pct * 100)}%</text></svg>
+      <div style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Protein heute</span><span class="mono" style="font-size:22px;font-weight:700;color:var(--v-violet)">${Math.round(n.heute.protein)} / ${z.protein} g</span><span class="muted" style="font-size:12px">${n.heute.kcal ? Math.round(n.heute.kcal) + ' kcal erfasst · ' : ''}Ziel ${z.kcal.toLocaleString('de-DE')} kcal</span></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${PROTEIN_QUICK.map((q, i) => `<button type="button" class="chip" data-q="${i}" style="cursor:pointer">+ ${esc(q[0])} <span class="muted">${q[1]} g</span></button>`).join('')}</div>
+    ${n.heute.eintraege.length ? `<div style="display:flex;flex-direction:column">${n.heute.eintraege.map((x) => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line2)"><span style="flex:1">${esc(x.label)}</span><span class="mono">${x.protein} g</span><button type="button" class="icon-btn" data-pdel="${esc(x.id)}" aria-label="Eintrag löschen" style="width:32px;height:32px">×</button></div>`).join('')}</div>` : ''}
+    <div style="padding:12px 14px;border-radius:12px;background:var(--surf);font-size:12.5px;line-height:1.6;color:var(--tx2)">
+      <strong>Deine Ziele (${n.profil.kg} kg, ${n.profil.cm} cm, ${n.profil.alter} J.):</strong> ca. ${z.kcal.toLocaleString('de-DE')} kcal (Erhalt ${z.erhalt.toLocaleString('de-DE')} + 10 %), Protein ${z.proteinMin}–${z.proteinMax} g, also rund ${z.proMahlzeit} g auf 4 Mahlzeiten.<br>
+      Vegan-Tipps: Soja und Erbse kombinieren (Leucin), Kreatin 3–5 g täglich lohnt sich besonders vegan, B12 immer supplementieren, Omega-3 aus Algenöl, im Winter Vitamin D. Richtwerte, keine ärztliche Beratung.</div>`;
+}
+
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-einheit],[data-step],[data-edit],[data-cancel],[data-del],[data-q],[data-pdel],#spAdd,#spDoneBtn,#spUndo');
+  if (!t || !sp.data) return;
+  const d = sp.data, e = d.einheiten.find((x) => x.id === sp.einheit);
+  if (t.dataset.einheit) { sp.einheit = t.dataset.einheit; sp.edit = null; renderSport(); }
+  else if (t.dataset.step) {
+    const u = e.uebungen.find((x) => x.id === t.dataset.id);
+    const neu = Math.max(0, Math.round((u.gewicht + Number(t.dataset.step) * u.schritt) * 10) / 10);
+    d.einheiten.forEach((x) => x.uebungen.forEach((y) => { if (y.name === u.name) y.gewicht = neu; })); renderSport();
+    spCall(api.sportSaveUebung({ ...u, einheit_id: e.id, gewicht: neu }));
+  }
+  else if (t.dataset.edit) { sp.edit = t.dataset.edit; renderSport(); }
+  else if (t.hasAttribute('data-cancel')) { sp.edit = null; renderSport(); }
+  else if (t.dataset.del && t.closest('#spList')) { sp.edit = null; spCall(api.sportDeleteUebung(t.dataset.del)); }
+  else if (t.id === 'spAdd') { sp.edit = 'neu'; renderSport(); }
+  else if (t.id === 'spDoneBtn') { spCall(api.sportAbsolviert(e.id)).then(() => toast(e.name + ' gespeichert. Weiter so!')); }
+  else if (t.id === 'spUndo') { spCall(api.sportUndo(e.id, d.heute)); }
+  else if (t.dataset.q) { const q = PROTEIN_QUICK[+t.dataset.q]; spCall(api.proteinAdd({ label: q[0], protein: q[1], kcal: q[2] })); }
+  else if (t.dataset.pdel) { spCall(api.proteinDelete(t.dataset.pdel)); }
+});
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (f.dataset && f.dataset.form !== undefined) {
+    ev.preventDefault();
+    const w = Object.fromEntries(new FormData(f).entries());
+    sp.edit = null;
+    spCall(api.sportSaveUebung({ id: f.dataset.form || null, einheit_id: sp.einheit, name: w.name, gewicht: w.gewicht, saetze: w.saetze, wdh: w.wdh, schritt: w.schritt }));
+  } else if (f.id === 'kgForm') {
+    ev.preventDefault();
+    const kg = new FormData(f).get('kg');
+    api.saveEinstellungen({ koerpergewicht_kg: kg }).then((s) => { state.settings = s; sp.data = null; loadSport(); }).catch((err) => toast('Fehler: ' + (err.message || err)));
+  }
+});
+['spIntervall', 'spVorlauf'].forEach((id) => $(id).addEventListener('change', () => {
+  const w = id === 'spIntervall' ? { steigerung_intervall_wochen: $(id).value } : { steigerung_vorlauf_tage: $(id).value };
+  api.saveEinstellungen(w).then((s) => { state.settings = s; sp.data = null; loadSport(); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); toast('Gespeichert'); });
+}));
+$('spUebSel').addEventListener('change', () => { sp.uebung = $('spUebSel').value; renderSportChart(); });
+
 /* ---------- Theme ---------- */
 function applyTheme(t) {
   const light = t === 'hell';
@@ -696,7 +936,7 @@ buildNav(); renderExtensions(); route(); tick(); setInterval(tick, 15000);
 $('fDatum').value = new Date().toISOString().slice(0, 10);
 try { google.script.url.getLocation((loc) => { if (loc.hash && !location.hash) { history.replaceState(null, '', '#' + loc.hash); route(); } }); } catch (e) {}
 api.bootstrap().then((b) => {
-  state.data = b.finanzen; state.hinweise = b.hinweise; state.settings = b.einstellungen;
+  state.data = b.finanzen; state.hinweise = b.hinweise; state.settings = b.einstellungen; if (b.sport) { sp.data = b.sport; renderSport(); }
   applyTheme(b.einstellungen.werte.theme);
   buildNav(); route(); render(); renderHinweise(); renderSettings(); tick();
 }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));

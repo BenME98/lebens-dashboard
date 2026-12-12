@@ -66,7 +66,9 @@ var HINWEIS_REGELN = [
 
 function hinweise_() {
   var e = einstellungen_(), out = [];
-  HINWEIS_REGELN.forEach(function (regel) {
+  // Regeln aus Modul-Dateien (zur Laufzeit aufgelöst, unabhängig von der Dateireihenfolge)
+  var modulRegeln = [typeof sportHinweise_ === 'function' ? sportHinweise_ : null].filter(Boolean);
+  HINWEIS_REGELN.concat(modulRegeln).forEach(function (regel) {
     try { out = out.concat(regel(e)); } catch (err) { console.warn('Regel ' + regel.name + ': ' + err); }
   });
   var rang = { dringend: 0, warnung: 1, info: 2 };

@@ -39,7 +39,13 @@ var EINSTELLUNGEN_DEFAULT = {
   import_warnung_tage: 90,
   vermoegen_snapshot_tage: 45,
   budget_warnung_prozent: 90,
-  theme: 'dunkel'                     // dunkel | hell
+  theme: 'dunkel',                    // dunkel | hell
+  steigerung_intervall_wochen: 3,
+  steigerung_vorlauf_tage: 3,
+  koerpergewicht_kg: '',
+  groesse_cm: 200,
+  alter: 28,
+  ernaehrung: 'vegan'
 };
 
 function einstellungen_() {
