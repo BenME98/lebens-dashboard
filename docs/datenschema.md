@@ -14,6 +14,9 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `dividenden` | monat, ticker, name, betrag_netto | Einzelne Ausschüttungen (2022–2024) |
 | `dividenden_monat` | monat, betrag_netto | Monatssummen (2020–2024) |
 | `vermoegen_snapshots` | monat, gesamt, bargeld, aktien, etfs, bank | Monatlicher Vermögensstand |
-| `meta` | schluessel, wert | Schema-Version, Herkunft |
+| `tr_transaktionen` | transaction_id, datetime, date, category, type, asset_class, name, symbol, shares, price, amount, fee, tax, … , importiert_am | Rohdaten aus dem Trade-Republic-Export, eindeutig über transaction_id |
+| `depot_positionen` | isin, name, art, anzahl, einstand, dividenden_gesamt, erster_kauf | Abgeleitet: offene Positionen (bei jedem Import neu berechnet) |
+| `depot_dividenden` | datum, isin, name, brutto, steuer, netto | Abgeleitet: jede Ausschüttung. Ersetzt `dividenden` und `dividenden_monat` als Quelle |
+| `meta` | schluessel, wert | Schema-Version, Herkunft, Depot-Kennzahlen (`tr_einstand`, `tr_guthaben`, `tr_letzter_import` …) |
 
 Datumsformat: `yyyy-MM-dd`, Monate `yyyy-MM`. Beträge in Euro als Zahl.

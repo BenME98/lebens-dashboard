@@ -47,12 +47,47 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
 .tip{position:absolute;pointer-events:none;background:#2a2935;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 12px;font-size:11px;color:#b5b4c2;white-space:nowrap;transform:translate(-50%,-110%)}
 .tip b{display:block;font-size:15px;color:#f4f4f8}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2935;border:1px solid rgba(255,255,255,.1);padding:12px 18px;border-radius:12px;font-size:14px;display:none;z-index:9}
+
+.app{display:flex;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;width:240px;flex:none;background:#121119;border-right:1px solid #24232e;display:flex;flex-direction:column;gap:6px;padding:22px 14px;box-sizing:border-box;z-index:20;transition:transform .2s}
+.side .brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;font-weight:700;font-size:15px}
+.side .grp{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#6d6c7c;padding:14px 12px 6px}
+.side a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#9a99a8;text-decoration:none;font-size:14px;font-weight:500}
+.side a:hover{background:#1c1b26;color:#ececf1}
+.side a.on{background:rgba(51,140,237,.14);color:#cce3fd;box-shadow:inset 3px 0 0 #338ced}
+.side a .soon{margin-left:auto;font-size:10px;font-weight:600;letter-spacing:.06em;color:#6d6c7c;text-transform:uppercase}
+.content{flex:1 1 auto;min-width:0}
+.menu{display:none;width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#17161f;color:#ececf1;align-items:center;justify-content:center;cursor:pointer}
+.shade{display:none}
+.view[hidden]{display:none!important}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:320px;color:#9a99a8}
+.ghost{height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(51,140,237,.5);background:rgba(51,140,237,.12);color:#cce3fd;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ghost:disabled{opacity:.6;cursor:wait}
+@media (max-width:900px){
+ .side{position:fixed;left:0;top:0;transform:translateX(-100%);box-shadow:0 0 40px rgba(0,0,0,.6)}
+ body.nav-open .side{transform:none}
+ body.nav-open .shade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
+ .menu{display:inline-flex}
+}
 @media (max-width:600px){.wrap{padding:0 14px}.clock{font-size:40px!important}.card{padding:18px}}
 </style>
 </head>
 <body>
+<div class="app">
+<aside class="side" id="side" aria-label="Navigation">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#338ced"/><path d="M8 18l4-5 3 3 5-7" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Lebens-Dashboard</div>
+  <div class="grp">Bereiche</div>
+  <a href="#finanzen" data-nav="finanzen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Finanzen</a>
+  <a href="#versicherungen" data-nav="versicherungen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Versicherungen</a>
+  <a href="#bauen" data-nav="bauen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M10 21v-6h4v6"/></svg>Bauen<span class="soon">bald</span></a>
+  <a href="#sport" data-nav="sport"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sport<span class="soon">bald</span></a>
+  <a href="#reisen" data-nav="reisen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-8-6 12-3-5z"/><path d="M13 15l-4 5"/></svg>Reisen<span class="soon">bald</span></a>
+</aside>
+<div class="shade" id="shade"></div>
+<div class="content">
 <div class="wrap">
 <header style="padding:24px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px">
+  <button type="button" class="menu" id="menuBtn" aria-label="Menü öffnen" aria-controls="side" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div style="display:flex;align-items:baseline;gap:16px;flex:1 1 auto;flex-wrap:wrap">
     <span id="uhr" class="mono clock" style="font-size:52px;font-weight:700;letter-spacing:-.03em;color:#f4f4f8;line-height:1">--:--</span>
     <div style="display:flex;flex-direction:column;gap:4px">
@@ -64,12 +99,10 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
     <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#53c556"/></svg>Sparquote <strong id="pSpar" class="mono" style="color:#f4f4f8">–</strong></span>
     <span class="pill"><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="#338ced"/></svg>Vermögen <strong id="pVerm" class="mono" style="color:#f4f4f8">–</strong></span>
   </div>
-  <nav class="nav" aria-label="Lebensbereiche" style="flex:1 1 100%;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
-    <a href="#" class="on" aria-current="page">Finanzen</a><a href="#">Versicherungen</a><a href="#">Bauen</a><a href="#">Sport</a><a href="#">Reisen</a>
-  </nav>
 </header>
 
-<main style="padding:20px 0 64px;display:flex;flex-direction:column;gap:20px">
+<main style="padding:20px 0 64px">
+<div class="view" data-view="finanzen" style="display:flex;flex-direction:column;gap:20px">
   <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
 
   <h2 class="sec">Erfassen &amp; Budget</h2>
@@ -121,12 +154,50 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:#f4f4f8}
     </div>
   </section>
 
+  <h2 class="sec">Depot · Trade Republic</h2>
+  <section class="kpis" id="depotKpis" aria-label="Depot-Kennzahlen"></section>
+  <section class="row">
+    <div class="card" style="--glow:rgba(0,168,136,.2);flex:999 1 560px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div><h2 class="ct">Positionen</h2><div class="muted" id="importInfo" style="margin-top:4px"></div></div>
+        <button type="button" class="ghost" id="importBtn">Jetzt importieren</button>
+      </div>
+      <div style="overflow-x:auto"><table class="t" style="width:100%;min-width:480px">
+        <thead><tr><th scope="col" class="th" style="width:46%;text-align:left">Wertpapier</th><th scope="col" class="th" style="width:14%;text-align:right">Anzahl</th><th scope="col" class="th" style="width:20%;text-align:right">Einstand</th><th scope="col" class="th" style="width:20%;text-align:right">Dividenden</th></tr></thead>
+        <tbody id="posBody"></tbody><tfoot id="posFoot"></tfoot></table></div>
+    </div>
+    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 320px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Dividenden pro Monat</h2><div class="muted" id="divMonSub"></div>
+      <div id="divMonChart"></div>
+    </div>
+  </section>
+
   <h2 class="sec">Verträge</h2>
   <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:20px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Verträge &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 class="ct">Fixkosten &amp; Abos</h2><span class="muted" id="vtSum"></span></div>
     <div id="vertraege" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px"></div>
   </section>
+</div>
+
+<div class="view" data-view="versicherungen" hidden style="display:flex;flex-direction:column;gap:20px">
+  <h2 class="sec">Versicherungen</h2>
+  <section class="kpis" id="versKpis"></section>
+  <section class="card" style="--glow:rgba(0,168,136,.2);display:flex;flex-direction:column;gap:16px">
+    <h2 class="ct">Deine Policen</h2>
+    <div id="versTable"></div>
+    <p class="muted" style="margin:0;line-height:1.5">Dieser Bereich wird als Nächstes ausgebaut, zum Beispiel mit Kündigungsfristen, Deckungssummen und Dokumenten.</p>
+  </section>
+</div>
+
+<div class="view" data-view="bauen" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
+  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Bauen</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
+<div class="view" data-view="sport" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
+  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Sport</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
+<div class="view" data-view="reisen" hidden><div class="card empty" style="--glow:rgba(51,140,237,.18)">
+  <span style="font-size:20px;font-weight:600;color:#f4f4f8">Reisen</span><span style="max-width:420px;line-height:1.5">Dieser Bereich ist vorbereitet und wird als eigenes Modul mit eigenen Funktionen und Charts gebaut.</span></div></div>
 </main>
+</div>
+</div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -138,7 +209,8 @@ const api = (() => {
   return {
     dashboard: (monat) => call('api_financeDashboard', monat),
     addBuchung: (b) => call('api_addBuchung', b),
-    deleteBuchung: (id, monat) => call('api_deleteBuchung', id, monat)
+    deleteBuchung: (id, monat) => call('api_deleteBuchung', id, monat),
+    importTradeRepublic: () => call('api_importTradeRepublic')
   };
   // NAS später: dashboard: (m) => fetch('/api/finance/dashboard?monat=' + m).then(r => r.json()), usw.
 })();
@@ -223,7 +295,54 @@ function render() {
   renderStruktur(d);
   renderDividenden(d.dividenden);
   renderVertraege(d.vertraege);
+  renderDepot(d.depot);
 }
+
+function renderDepot(dp) {
+  if (!dp) {
+    $('depotKpis').innerHTML = '';
+    $('importInfo').textContent = 'Noch kein Import. Lege den Transaktionsexport in den Drive-Ordner „Lebensdashboard Import/Trade Republic“.';
+    $('posBody').innerHTML = ''; $('posFoot').innerHTML = ''; $('divMonChart').innerHTML = '';
+    return;
+  }
+  const jahr = new Date().getFullYear();
+  $('depotKpis').innerHTML = [
+    kpi('#00a888', 'rgba(0,168,136,.25)', 'Einstandswert', eur(dp.einstand), '#4fd8b8', dp.positionen.length + ' offene Positionen'),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Guthaben (rechnerisch)', eur(dp.guthaben), '#9cc8f7', 'Zinsen gesamt ' + eur(dp.zinsen)),
+    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Dividenden ' + jahr, eur(dp.dividendenJahr), '#c3b8ff', 'Ø ' + eur(dp.dividendenJahr / (new Date().getMonth() + 1)) + ' pro Monat')
+  ].join('');
+  const li = dp.letzterImport ? new Date(dp.letzterImport) : null;
+  $('importInfo').textContent = li ? 'Letzter Import: ' + li.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  $('posBody').innerHTML = dp.positionen.map((p) => `<tr><th scope="row" class="tc"><div style="display:flex;flex-direction:column;gap:2px"><span>${esc(p.name)}</span><span style="font-size:11px;color:#7d7c8c">${esc(p.isin)}</span></div></th><td class="tc num">${p.anzahl.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</td><td class="tc num">${eur(p.einstand)}</td><td class="tc num" style="color:#c3b8ff">${eur(p.dividenden)}</td></tr>`).join('');
+  $('posFoot').innerHTML = `<tr><th scope="row" class="tf">Summe</th><td class="tf num"><br></td><td class="tf num">${eur(dp.einstand)}</td><td class="tf num">${eur(dp.positionen.reduce((s, p) => s + p.dividenden, 0))}</td></tr>`;
+  const months = Array.from({ length: 12 }, (_, i) => jahr + '-' + String(i + 1).padStart(2, '0'));
+  const vals = months.map((m) => dp.dividendenMonate[m] || 0), max = Math.max(...vals, 1) * 1.1;
+  $('divMonSub').textContent = jahr + ' netto, Summe ' + eur(dp.dividendenJahr);
+  $('divMonChart').innerHTML = `<svg viewBox="0 0 360 200" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Dividenden pro Monat ${jahr}">
+    <line x1="8" x2="352" y1="172" y2="172" stroke="#474656"/>${vals.map((v, i) => { const h = v / max * 150, x = 8 + i * 28.7;
+      return `<rect x="${x + 4}" y="${172 - h}" width="20" height="${Math.max(h, 0)}" rx="4" fill="#9887ef"><title>${MONL[i]}: ${eur(v)}</title></rect><text x="${x + 14}" y="190" text-anchor="middle" font-size="10" fill="#9a99a8">${MON[i].slice(0, 1)}</text>`; }).join('')}</svg>`;
+}
+
+/* ---------- Navigation ---------- */
+function route() {
+  const v = (location.hash || '#finanzen').slice(1);
+  document.querySelectorAll('.view').forEach((el) => { el.hidden = el.dataset.view !== v; });
+  document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === v; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+$('menuBtn').addEventListener('click', () => { const o = document.body.classList.toggle('nav-open'); $('menuBtn').setAttribute('aria-expanded', o); });
+$('shade').addEventListener('click', () => document.body.classList.remove('nav-open'));
+$('importBtn').addEventListener('click', async () => {
+  const b = $('importBtn'); b.disabled = true; b.textContent = 'Importiere …';
+  try {
+    state.data = await api.importTradeRepublic(); render();
+    const r = state.data.importErgebnis;
+    toast(r.dateien ? r.neueTransaktionen + ' neue Transaktionen aus ' + r.dateien + (r.dateien === 1 ? ' Datei' : ' Dateien') : 'Keine neuen Dateien im Import-Ordner');
+  } catch (err) { toast('Import fehlgeschlagen: ' + (err.message || err)); }
+  b.disabled = false; b.textContent = 'Jetzt importieren';
+});
 
 function renderVermoegen(v) {
   const s = v.reihe; if (!s.length) return;
@@ -279,15 +398,30 @@ function renderDividenden(rows) {
       <text x="${cx}" y="${188 - h}" text-anchor="middle" font-size="12" font-weight="600" fill="#ececf1">${eur(r.betrag)}</text><text x="${cx}" y="216" text-anchor="middle" font-size="12" fill="#9a99a8">${r.jahr}</text>`; }).join('')}</svg>`;
 }
 
-function renderVertraege(v) {
-  $('vtSum').textContent = eur(v.summe) + ' pro Monat · ' + eur(v.summe * 12) + ' pro Jahr';
-  $('vertraege').innerHTML = v.gruppen.map((g) => {
-    const luecken = v.luecken.filter((l) => l.gruppe === g.name);
-    return `<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><h3 style="margin:0;font-size:14px;font-weight:600">${esc(g.name)}</h3>
-    <table class="t" style="width:100%"><thead><tr><th scope="col" class="th" style="width:50%;text-align:left">Vertrag</th><th scope="col" class="th" style="width:25%;text-align:right">pro Monat</th><th scope="col" class="th" style="width:25%;text-align:right">pro Jahr</th></tr></thead><tbody>
-    ${g.vertraege.sort((a, b) => b.monatlich - a.monatlich).map((x) => `<tr><th scope="row" class="tc">${esc(x.name)}</th><td class="tc num">${eur(x.monatlich)}</td><td class="tc num">${eur(x.monatlich * 12)}</td></tr>`).join('')}
+const VERS = 'Versicherungen';
+function vtTable(g, luecken) {
+  return `<table class="t" style="width:100%"><thead><tr><th scope="col" class="th" style="width:50%;text-align:left">Vertrag</th><th scope="col" class="th" style="width:25%;text-align:right">pro Monat</th><th scope="col" class="th" style="width:25%;text-align:right">pro Jahr</th></tr></thead><tbody>
+    ${g.vertraege.slice().sort((a, b) => b.monatlich - a.monatlich).map((x) => `<tr><th scope="row" class="tc">${esc(x.name)}</th><td class="tc num">${eur(x.monatlich)}</td><td class="tc num">${eur(x.monatlich * 12)}</td></tr>`).join('')}
     ${luecken.map((l) => `<tr><th scope="row" class="tc">${esc(l.name)}</th><td class="tc num" style="color:#f2c46b;font-weight:600">⚠ fehlt</td><td class="tc num">–</td></tr>`).join('')}
-    </tbody><tfoot><tr><th scope="row" class="tf">Summe</th><td class="tf num">${eur(g.summe)}</td><td class="tf num">${eur(g.summe * 12)}</td></tr></tfoot></table></div>`;
+    </tbody><tfoot><tr><th scope="row" class="tf">Summe</th><td class="tf num">${eur(g.summe)}</td><td class="tf num">${eur(g.summe * 12)}</td></tr></tfoot></table>`;
+}
+function renderVersicherungen(v) {
+  const g = v.gruppen.find((x) => x.name === VERS) || { name: VERS, summe: 0, vertraege: [] };
+  const l = v.luecken.filter((x) => x.gruppe === VERS);
+  $('versKpis').innerHTML = [
+    kpi('#00a888', 'rgba(0,168,136,.25)', 'Beiträge / Monat', eur(g.summe), '#4fd8b8', eur(g.summe * 12) + ' pro Jahr'),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Aktive Policen', String(g.vertraege.length), '#9cc8f7', 'aus der Tabelle vertraege'),
+    kpi('#f2a600', 'rgba(242,166,0,.22)', 'Lücken', String(l.length), '#f2c46b', l.length ? l.map((x) => esc(x.name)).join(', ') : 'keine')
+  ].join('');
+  $('versTable').innerHTML = vtTable(g, l);
+}
+function renderVertraege(v) {
+  const gr = v.gruppen.filter((g) => g.name !== VERS), sum = gr.reduce((s, g) => s + g.summe, 0);
+  $('vtSum').textContent = eur(sum) + ' pro Monat · Versicherungen findest du links im eigenen Bereich';
+  renderVersicherungen(v);
+  $('vertraege').innerHTML = gr.map((g) => {
+    const luecken = v.luecken.filter((l) => l.gruppe === g.name);
+    return `<div style="display:flex;flex-direction:column;gap:10px;min-width:0"><h3 style="margin:0;font-size:14px;font-weight:600">${esc(g.name)}</h3>${vtTable(g, luecken)}</div>`;
   }).join('');
 }
 
@@ -310,7 +444,7 @@ $('liste').addEventListener('click', async (e) => {
 });
 
 /* ---------- Start ---------- */
-tick(); setInterval(tick, 15000);
+route(); tick(); setInterval(tick, 15000);
 $('fDatum').value = new Date().toISOString().slice(0, 10);
 api.dashboard(state.monat).then((d) => { state.data = d; render(); }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
 </script>

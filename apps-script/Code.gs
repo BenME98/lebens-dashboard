@@ -8,7 +8,8 @@
  * nachgebaut, das Frontend tauscht nur seinen API-Adapter.
  */
 
-// Fallback, falls das Skript nicht an die Tabelle gebunden ist.
+// Die Datenbasis wird immer per ID geöffnet. So funktioniert das Skript auch,
+// wenn es an eine andere Tabelle gebunden oder eigenständig ist.
 var DB_ID = '1FkPBjQJoF7Yqtwoph4kldlglQ_H0ReAyewAH7Fso8_U';
 
 function doGet() {
@@ -23,9 +24,13 @@ function doGet() {
 /* Datenzugriff (Repository-Schicht)                                   */
 /* ------------------------------------------------------------------ */
 
+var db__ = null;
 function db_() {
-  var active = SpreadsheetApp.getActiveSpreadsheet();
-  return active || SpreadsheetApp.openById(DB_ID);
+  return db__ || (db__ = SpreadsheetApp.openById(DB_ID));
+}
+
+function hasTable_(name) {
+  return !!db_().getSheetByName(name);
 }
 
 function readTable_(name) {
@@ -137,7 +142,8 @@ function api_financeDashboard(monat) {
     kategorien: readTable_('kategorien'),
     vertraege: { gruppen: Object.keys(gruppen).map(function (k) { return gruppen[k]; }), luecken: luecken, summe: fix },
     vermoegen: vermoegen_(),
-    dividenden: dividenden_()
+    dividenden: dividenden_(),
+    depot: depotSummary_()
   };
 }
 
@@ -191,7 +197,12 @@ function vermoegen_() {
 
 function dividenden_() {
   var proJahr = {};
-  readTable_('dividenden_monat').forEach(function (r) {
+  if (hasTable_('depot_dividenden')) {
+    readTable_('depot_dividenden').forEach(function (r) {
+      var y = String(r.datum).slice(0, 4);
+      proJahr[y] = (proJahr[y] || 0) + num_(r.netto);
+    });
+  } else readTable_('dividenden_monat').forEach(function (r) {
     var y = String(r.monat).slice(0, 4);
     proJahr[y] = (proJahr[y] || 0) + num_(r.betrag_netto);
   });
