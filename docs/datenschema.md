@@ -30,6 +30,7 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `training_log` | id, datum, einheit_id, uebung_id, uebung, gewicht, saetze, wdh, erstellt_am | Eine Zeile je Übung pro bestätigtem Training, Basis für die Fortschrittskurve |
 | `training_gewichte` | id, datum, uebung, gewicht_alt, gewicht_neu | Jede Gewichtsänderung, Basis für das Steigerungsintervall |
 | `ernaehrung_log` | id, datum, protein_g, kcal, label, erstellt_am | Protein-Tracker |
+| `ziele` | id, jahr, titel, bereich, art, quelle, start, ziel, stand, einheit, erledigt, notiz, reihenfolge, erstellt_am, geaendert_am | Jahresziele. art `zahl` (Start → Ziel) oder `erledigt` (Ja/Nein). Bei gesetzter quelle (`vermoegen`, `training`, `dividenden`) wird der Stand automatisch berechnet |
 | `einstellungen` | schluessel, wert | Vom Nutzer pflegbar über die Einstellungen-Seite (Name, Kinder, Push-Kanal, Schwellenwerte) |
 | `meta` | schluessel, wert | Schema-Version, Herkunft, Depot-Kennzahlen (`tr_einstand`, `tr_guthaben`, `tr_letzter_import` …) |
 

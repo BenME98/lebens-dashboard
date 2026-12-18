@@ -18,7 +18,9 @@ function include(name) {
 function api_bootstrap() {
   var sport = null;
   try { sport = api_sport(); } catch (e) { console.warn('Sport: ' + e); }
-  return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport };
+  var ziele = null;
+  try { ziele = api_ziele(); } catch (e) { console.warn('Ziele: ' + e); }
+  return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport, ziele: ziele };
 }
 
 function doGet() {
