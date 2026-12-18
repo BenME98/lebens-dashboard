@@ -27,7 +27,7 @@ Neue Lebensbereiche kommen als eigene Tabellen, eigene `api_*`-Funktionen und ei
 3. **Bereitstellen → Neue Bereitstellung → Web-App** (Ausführen als: Ich, Zugriff: Nur ich).
 4. URL als Lesezeichen speichern, am Smartphone „Zum Home-Bildschirm hinzufügen“.
 
-Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, HTML-Dateien `Index`, `Modules` und `Immobilien`, dazu `appsscript.json`.
+Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, `Monatsabschluss.gs`, HTML-Dateien `Index`, `Modules`, `Immobilien` und `Monatsabschluss`, dazu `appsscript.json`.
 Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabelle das Apps-Script-Projekt gebunden ist.
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
@@ -62,6 +62,15 @@ Ein Modul wird gebaut, indem es eine eigene View bekommt und sein Status auf `li
 
 `apps-script/Hinweise.gs` enthält das Regelwerk. Jede Regel liefert Hinweise mit Stufe (info, warnung, dringend), Bereich und Link.
 Neue Module ergänzen einfach eine Regel. Push aufs Handy (Telegram, ntfy oder E-Mail) ist in den Einstellungen vorbereitet.
+
+## Monatsabschluss
+
+`apps-script/Monatsabschluss.gs` und `Monatsabschluss.html`. Ab 3 Tagen vor Monatsende erscheint der Abschluss in der Glocke
+(am letzten Tag als Warnung, im Folgemonat bis zum 10. als dringend). Start auch jederzeit über die Karte auf Dashboard und Haushalt & Cashflow.
+Der Fragebogen hat sechs Schritte: Konten und Depotwert, Einnahmen, vergessene Ausgaben, Fixkosten, weitere Bereiche
+(Sparplan, Trade-Republic-Export, Miete je Immobilie, Körpergewicht, Arzttermine, Belege) und Abschluss mit Rückblick.
+Beim Abschließen werden Vermögensstand, Buchungen, geänderte Vertragsbeträge und Körpergewicht übernommen.
+Ein Kontostands-Abgleich (liquide Mittel gegen Vormonat plus Investiertes) schätzt, wie viel an Ausgaben nicht erfasst wurde.
 
 ## Trade-Republic-Import
 
