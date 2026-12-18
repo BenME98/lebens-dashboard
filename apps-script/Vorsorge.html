@@ -1,0 +1,441 @@
+<style>
+.vs-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line2);scrollbar-width:none}
+.vs-tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.vs-tabs button[aria-selected="true"]{color:var(--tx-strong);border-bottom-color:var(--tx-strong)}
+.vs-list{display:flex;flex-direction:column}
+.vs-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
+.vs-row:last-child{border-bottom:0}
+.vs-dot{width:9px;height:9px;border-radius:50%;background:var(--mu2)}
+.vs-name{font-size:14.5px;font-weight:600;color:var(--tx-strong)}
+.vs-meta{font-size:12.5px;color:var(--mu);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.vs-st{font-size:12.5px;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vs-acts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.vs-acts button,.vs-acts a{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line3);background:transparent;color:var(--tx2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.vs-acts button:hover,.vs-acts a:hover{background:var(--surf)}
+.vs-acts .vs-prim{border-color:transparent;background:var(--tx-strong);color:var(--bg)}
+.vs-info{grid-column:2/-1;font-size:13px;line-height:1.55;color:var(--tx3);background:var(--surf);border-radius:10px;padding:10px 12px;margin-top:4px}
+.vs-info .fam{color:var(--v-amber);display:block;margin-top:6px}
+.vs-kasse{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:5px;background:var(--line2);color:var(--tx3)}
+.vs-grp{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu2);margin:18px 0 2px}
+.vs-grp:first-child{margin-top:0}
+.vs-check{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.vs-check div{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--surf);font-size:13px;line-height:1.45}
+.vs-check b{display:block;font-size:13.5px;color:var(--tx-strong)}
+.vs-check i{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line3);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;margin-top:1px}
+.vs-check .ok i{background:var(--v-green);border-color:var(--v-green);color:var(--bg)}
+.vs-check .ok{opacity:.7}
+.vs-form{display:flex;flex-direction:column;gap:16px}
+.vs-form fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.vs-form legend{padding:0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.vs-form textarea.inp{height:72px;padding:10px 12px;resize:vertical}
+.vs-form .wide{grid-column:1/-1}
+.vs-cb{display:flex;align-items:center;gap:8px;font-size:13.5px;min-height:36px}
+.vs-cb input{width:18px;height:18px;accent-color:var(--tx-strong)}
+.vs-modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;background:rgba(5,5,10,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto}
+.vs-modal[hidden]{display:none}
+.vs-box{width:min(560px,100%);background:var(--bg);border:1px solid var(--line3);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.45);padding:20px;display:flex;flex-direction:column;gap:14px}
+.vs-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs-next{display:flex;flex-direction:column}
+.vs-date{flex:none;width:54px;text-align:center;border-radius:12px;background:var(--surf);padding:6px 0;font-variant-numeric:tabular-nums}
+.vs-date b{display:block;font-size:18px;font-weight:600;color:var(--tx-strong);line-height:1.1}
+.vs-date span{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.vs-src{font-size:11.5px;color:var(--mu2);line-height:1.5}
+@media (max-width:600px){.vs-row{grid-template-columns:12px minmax(0,1fr)}.vs-st{grid-column:2;text-align:left}.vs-grid2{grid-template-columns:1fr}.vs-modal{padding:0}.vs-box{border-radius:0;min-height:100vh}}
+</style>
+<script>
+/* =====================================================================
+ * Vorsorge & Arzttermine (Backend: Vorsorge.gs)
+ * ===================================================================== */
+const vsApi = (() => {
+  const call = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  return {
+    laden: () => call('api_vorsorge'),
+    profil: (w) => call('api_vorsorgeProfilSave', w),
+    termin: (t) => call('api_vorsorgeTerminSave', t),
+    terminDel: (id) => call('api_vorsorgeTerminDelete', id),
+    impfung: (i) => call('api_vorsorgeImpfungSave', i),
+    impfungDel: (id) => call('api_vorsorgeImpfungDelete', id),
+    plan: (r) => call('api_vorsorgePlanSave', r),
+    planDel: (id) => call('api_vorsorgePlanDelete', id),
+    docs: () => call('api_vorsorgeDokumente'),
+    upload: (o, n, m, b) => call('api_vorsorgeUpload', o, n, m, b)
+  };
+})();
+
+let vs = { data: null, loading: false, tab: 'plan', busy: false, docs: null, offen: {} };
+
+(function vsMount() {
+  const main = document.querySelector('main'), bp = $('bpView');
+  if (!main || $('vsView')) return;
+  const el = document.createElement('div');
+  el.className = 'view'; el.dataset.view = 'vorsorge'; el.id = 'vsView'; el.hidden = true;
+  el.style.cssText = 'display:flex;flex-direction:column;gap:20px';
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 class="sec" style="flex:1;margin:0">Gesundheit · Vorsorge & Arzttermine</h2>
+      <div style="display:flex;gap:8px"><button type="button" class="ghost" data-vs-act="neuImpfung">+ Impfung</button><button type="button" class="btn" data-vs-act="neuTermin" style="height:40px;padding:0 18px;font-size:14px">+ Termin</button></div></div>
+    <section class="kpis" id="vsKpis"></section>
+    <section class="row" style="align-items:stretch">
+      <div class="card" style="flex:1 1 420px;display:flex;flex-direction:column;gap:12px"><h2 class="ct">Als Nächstes</h2><div class="vs-next" id="vsNext"><p class="muted">Lade …</p></div></div>
+      <div class="card" id="vsCheckCard" style="flex:1 1 420px;display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:16px;padding-top:12px">
+      <div class="vs-tabs" role="tablist" id="vsTabs"></div>
+      <div id="vsBody"></div>
+    </section>
+    <div id="ext-vorsorge"></div>`;
+  main.insertBefore(el, bp || null);
+  const m = document.createElement('div'); m.className = 'vs-modal'; m.id = 'vsModal'; m.hidden = true;
+  document.body.appendChild(m);
+})();
+
+function loadVorsorge(force) {
+  if (vs.data && !force) return renderVorsorge();
+  if (vs.loading) return; vs.loading = true;
+  vsApi.laden().then((d) => { vs.data = d; vs.loading = false; renderVorsorge(); })
+    .catch((err) => { vs.loading = false; $('vsNext').innerHTML = `<p class="muted">Vorsorge konnte nicht geladen werden: ${esc(err.message || err)}</p>`; });
+}
+
+/* ---------- Hilfen ---------- */
+const VS_ST = {
+  ueberfaellig: ['var(--v-red)', 'Überfällig'], offen: ['var(--v-amber)', 'Noch kein Datum'], bald: ['var(--v-amber)', 'Bald fällig'],
+  ok: ['var(--v-green)', 'Aktuell'], erledigt: ['var(--v-green)', 'Erledigt'], grundimmunisierung: ['var(--v-blue)', 'Läuft'],
+  spaeter: ['var(--mu2)', 'Später'], optional: ['var(--mu2)', 'Bei Bedarf'], nicht_relevant: ['var(--mu2)', 'Nicht relevant'], geplant: ['var(--v-blue)', 'Termin geplant']
+};
+const MON3 = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const vsMonat = (d) => d ? MON3[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4) : '';
+const vsTage = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(vs.data.heute + 'T12:00:00')) / 864e5);
+const vsIv = (m) => !m ? 'einmalig' : m === 1 ? 'monatlich' : m < 12 ? 'alle ' + m + ' Monate' : m === 12 ? 'jährlich' : m % 12 === 0 ? 'alle ' + (m / 12) + ' Jahre' : 'alle ' + m + ' Monate';
+const vsKasse = (k) => k === 'GKV' ? '<span class="vs-kasse">Kasse</span>' : k === 'teilweise' ? '<span class="vs-kasse">Zuschuss möglich</span>' : k === 'selbst' ? '<span class="vs-kasse">Selbst</span>' : '';
+
+function vsStatusText(x) {
+  if (x.geplant) return ['var(--v-blue)', 'Termin ' + fmtD(x.geplant.datum)];
+  if (x.ersetzt) return ['var(--v-green)', 'Nicht nötig'];
+  const c = (VS_ST[x.status] || VS_ST.optional)[0];
+  switch (x.status) {
+    case 'ueberfaellig': return [c, 'Fällig seit ' + fmtD(x.faellig)];
+    case 'offen': return [c, 'Noch kein Datum'];
+    case 'bald': return [c, 'Fällig ' + fmtD(x.faellig)];
+    case 'ok': return [c, x.faellig ? 'Nächste ' + vsMonat(x.faellig) : 'Aktuell'];
+    case 'erledigt': return [c, 'Erledigt'];
+    case 'grundimmunisierung': return [c, x.text || 'Läuft'];
+    case 'spaeter': return [c, 'Ab ' + x.ab + (x.abDatum ? ' · ' + x.abDatum.slice(0, 4) : '')];
+    default: return [c, (VS_ST[x.status] || VS_ST.optional)[1]];
+  }
+}
+
+function vsKalenderLink(t) {
+  const d = t.datum.replace(/-/g, '');
+  let dates;
+  if (t.uhrzeit) {
+    const [h, m] = t.uhrzeit.split(':').map(Number), end = h * 60 + m + 60;
+    const p2 = (n) => String(n).padStart(2, '0');
+    dates = `${d}T${p2(h)}${p2(m)}00/${d}T${p2(Math.floor(end / 60) % 24)}${p2(end % 60)}00`;
+  } else {
+    const n = new Date(t.datum + 'T12:00:00'); n.setDate(n.getDate() + 1);
+    dates = `${d}/${n.toISOString().slice(0, 10).replace(/-/g, '')}`;
+  }
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: t.titel, dates, ctz: 'Europe/Berlin', details: [t.fach, t.notiz].filter(Boolean).join('\n'), location: t.arzt || '' });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+
+/* ---------- Rendering ---------- */
+function renderVorsorge() {
+  const d = vs.data; if (!d || !$('vsView')) return;
+  const aktiv = d.untersuchungen.filter((x) => !x.aus && (x.relevanz === 'ja' || x.relevanz === 'pruefen') && !x.optional);
+  const faellig = aktiv.filter((x) => !x.geplant && (x.status === 'ueberfaellig' || x.status === 'offen'));
+  const geplant = d.termine.filter((t) => t.status === 'geplant' && t.datum >= d.heute).sort((a, b) => (a.datum + a.uhrzeit < b.datum + b.uhrzeit ? -1 : 1));
+  const impfStd = d.impfungen.filter((i) => i.empfehlung === 'ja');
+  const impfOk = impfStd.filter((i) => ['ok', 'erledigt'].includes(i.status)).length;
+  const check = d.checkliste, checkOk = check.filter((c) => c.ok).length;
+  const n = geplant[0];
+  $('vsKpis').innerHTML = [
+    kpi(faellig.length ? 'var(--v-amber)' : 'var(--v-green)', 'transparent', 'Vorsorge fällig', String(faellig.length), faellig.length ? 'var(--v-amber)' : 'var(--v-green)',
+      faellig.length ? esc(faellig.slice(0, 2).map((x) => x.name).join(', ')) + (faellig.length > 2 ? ' …' : '') : 'Alles im Plan'),
+    kpi('var(--v-blue)', 'transparent', 'Nächster Termin', n ? fmtD(n.datum).slice(0, 6) : '–', 'var(--tx-strong)', n ? esc(n.titel) + (n.uhrzeit ? ' · ' + esc(n.uhrzeit) : '') : 'Kein Termin geplant'),
+    kpi('var(--v-green)', 'transparent', 'Impfschutz', impfOk + ' / ' + impfStd.length, 'var(--tx-strong)', 'Standardimpfungen aktuell', impfStd.length ? impfOk / impfStd.length : 0),
+    kpi('var(--v-violet)', 'transparent', 'Profil', Math.round(checkOk / check.length * 100) + ' %', 'var(--tx-strong)', checkOk + ' von ' + check.length + ' Angaben erfasst', checkOk / check.length)
+  ].join('');
+  const ext = $('ext-vorsorge'), mod = MODULES.find((x) => x.id === 'vorsorge');
+  if (ext && mod && !ext.innerHTML) ext.innerHTML = `<h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(mod)}`;
+  renderVsNext(geplant, aktiv);
+  renderVsCheck();
+  $('vsTabs').innerHTML = [['plan', 'Vorsorgeplan'], ['impfungen', 'Impfungen'], ['termine', 'Termine & Verlauf'], ['profil', 'Gesundheitsprofil'], ['befunde', 'Befunde']]
+    .map(([id, t]) => `<button type="button" role="tab" aria-selected="${vs.tab === id}" data-vs-tab="${id}">${t}</button>`).join('');
+  ({ plan: renderVsPlan, impfungen: renderVsImpf, termine: renderVsTermine, profil: renderVsProfil, befunde: renderVsBefunde })[vs.tab]();
+}
+
+function renderVsNext(geplant, aktiv) {
+  const d = vs.data;
+  const rows = geplant.slice(0, 4).map((t) => ({ datum: t.datum, html: `<span class="vs-name">${esc(t.titel)}</span><span class="vs-meta">${[t.uhrzeit && t.uhrzeit + ' Uhr', t.arzt, t.fach].filter(Boolean).map(esc).join(' · ') || 'Arzttermin'}</span>`,
+    acts: `<a href="${esc(vsKalenderLink(t))}" target="_blank" rel="noopener">In Google Kalender</a><button type="button" data-vs-act="erledigtTermin" data-id="${esc(t.id)}">Erledigt</button>`, geplant: true }));
+  const imp = d.impfungen.filter((i) => i.empfehlung === 'ja' || i.empfehlung === 'reise');
+  const due = aktiv.concat(imp).filter((x) => !x.geplant && ['ueberfaellig', 'offen', 'bald'].includes(x.status))
+    .sort((a, b) => ({ ueberfaellig: 0, offen: 1, bald: 2 }[a.status] - { ueberfaellig: 0, offen: 1, bald: 2 }[b.status]) || ((a.faellig || '') < (b.faellig || '') ? -1 : 1))
+    .slice(0, 8 - rows.length).map((x) => {
+      const [c, t] = vsStatusText(x), istImpf = x.art !== undefined;
+      return { datum: x.status === 'bald' ? x.faellig : null, farbe: c, html: `<span class="vs-name">${istImpf ? 'Impfung: ' : ''}${esc(x.name)}</span><span class="vs-meta"><span style="color:${c};font-weight:600">${esc(t)}</span>${x.fach ? ' · ' + esc(x.fach) : ''}</span>`,
+        acts: istImpf ? `<button type="button" data-vs-act="neuImpfung" data-ref="${esc(x.id)}">Impfung eintragen</button>`
+          : `<button type="button" data-vs-act="planen" data-ref="${esc(x.id)}">Termin planen</button><button type="button" data-vs-act="nachtragen" data-ref="${esc(x.id)}">Letztes Datum eintragen</button>` };
+    });
+  const all = rows.concat(due);
+  $('vsNext').innerHTML = all.length ? all.map((r) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line2)">
+      ${r.datum ? `<div class="vs-date"><b>${+r.datum.slice(8, 10)}</b><span>${MON3[+r.datum.slice(5, 7) - 1]}</span></div>` : `<div class="vs-date" style="background:transparent;border:1px dashed var(--line3)"><b style="color:${r.farbe || 'var(--mu)'}">!</b><span>offen</span></div>`}
+      <div style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1">${r.html}<div class="vs-acts" style="margin-top:6px">${r.acts}</div></div></div>`).join('')
+    : '<p class="muted" style="margin:0">Nichts offen. Neue Fälligkeiten erscheinen hier und in der Glocke.</p>';
+}
+
+function renderVsCheck() {
+  const c = vs.data.checkliste, ok = c.filter((x) => x.ok).length;
+  $('vsCheckCard').innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><h2 class="ct">Was du erfassen solltest</h2><span class="muted">${ok} / ${c.length}</span></div>
+    <div class="vs-check">${c.map((x) => `<div class="${x.ok ? 'ok' : ''}"><i>${x.ok ? '✓' : ''}</i><span><b>${esc(x.t)}</b>${esc(x.d)}</span></div>`).join('')}</div>
+    ${ok < c.length ? '<button type="button" class="ghost" data-vs-tab="profil" style="align-self:flex-start">Gesundheitsprofil ausfüllen</button>' : ''}`;
+}
+
+function vsZeile(x, istImpf) {
+  const [c, t] = vsStatusText(x), offen = vs.offen[x.id];
+  const meta = istImpf
+    ? [x.anzahl ? x.anzahl + (x.anzahl === 1 ? ' Dosis' : ' Dosen') + ', zuletzt ' + fmtD(x.letzte) : 'Keine Dosis eingetragen', x.intervall ? 'Auffrischung ' + vsIv(x.intervall) : '']
+    : [x.fach, vsIv(x.intervall), x.letzte ? 'Zuletzt ' + fmtD(x.letzte) : ''];
+  const acts = istImpf
+    ? `<button type="button" class="vs-prim" data-vs-act="neuImpfung" data-ref="${esc(x.id)}">+ Dosis</button>`
+    : `<button type="button" class="vs-prim" data-vs-act="nachtragen" data-ref="${esc(x.id)}">Erledigt am …</button><button type="button" data-vs-act="planen" data-ref="${esc(x.id)}">Termin planen</button>`;
+  return `<div class="vs-row"><span class="vs-dot" style="background:${c}"></span>
+    <div style="min-width:0"><div class="vs-name">${esc(x.name)}</div><div class="vs-meta">${meta.filter(Boolean).map(esc).join(' · ')} ${istImpf ? '' : vsKasse(x.kasse)}</div></div>
+    <div class="vs-st" style="color:${c}">${esc(t)}</div>
+    <div class="vs-acts">${acts}<button type="button" data-vs-act="info" data-ref="${esc(x.id)}" aria-expanded="${!!offen}">${offen ? 'Weniger' : 'Details'}</button></div>
+    ${offen ? `<div class="vs-info">${esc(x.info)}${x.ersetzt ? `<span class="fam" style="color:var(--v-green)">${esc(x.ersetzt)}</span>` : ''}${x.famHinweis ? `<span class="fam">${esc(x.famHinweis)}</span>` : ''}
+      ${istImpf ? '' : `<form class="vs-anp" data-ref="${esc(x.id)}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px">
+        <label class="field" style="width:150px"><span class="lbl">Intervall (Monate)</span><input class="inp" name="intervall_monate" type="number" min="0" max="240" value="${x.intervall}" style="height:36px"></label>
+        <label class="vs-cb"><input type="checkbox" name="aus" ${x.aus ? 'checked' : ''}>Ausblenden</label>
+        <button class="ghost" type="submit" style="height:36px">Speichern</button>${x.eigen ? `<button class="ghost danger" type="button" data-vs-act="planDel" data-ref="${esc(x.id)}" style="height:36px">Löschen</button>` : ''}</form>`}</div>` : ''}
+  </div>`;
+}
+
+function renderVsPlan() {
+  const d = vs.data, order = ['Check-up', 'Zähne', 'Krebsfrüherkennung', 'Empfohlen für dich', 'Selbstuntersuchung', 'Eigene'];
+  const jetzt = d.untersuchungen.filter((x) => !x.aus && (x.relevanz === 'ja' || x.relevanz === 'pruefen'));
+  const spaeter = d.untersuchungen.filter((x) => !x.aus && x.relevanz === 'spaeter').sort((a, b) => a.ab - b.ab);
+  const aus = d.untersuchungen.filter((x) => x.aus);
+  const hinweisG = d.untersuchungen.some((x) => x.relevanz === 'pruefen') ? '<p class="muted" style="margin:0 0 6px">Trag im Gesundheitsprofil dein Geschlecht ein, dann siehst du nur die Untersuchungen, die für dich gelten.</p>' : '';
+  $('vsBody').innerHTML = hinweisG + order.map((k) => {
+    const items = jetzt.filter((x) => x.kat === k); if (!items.length) return '';
+    return `<div class="vs-grp">${esc(k)}</div><div class="vs-list">${items.map((x) => vsZeile(x)).join('')}</div>`;
+  }).join('')
+    + `<button type="button" class="ghost" data-vs-act="eigen" style="margin-top:14px">+ Eigene Untersuchung</button>`
+    + (spaeter.length ? `<details class="fold" style="margin-top:16px"><summary>${svg('calendar', 16)}<span>Kommt später (${spaeter.length})</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="vs-list">${spaeter.map((x) => `<div class="vs-row"><span class="vs-dot"></span><div><div class="vs-name" style="font-weight:500">${esc(x.name)}</div><div class="vs-meta">${esc(x.fach)} · ${esc(vsIv(x.intervall))} ${vsKasse(x.kasse)}</div></div><div class="vs-st" style="color:var(--mu)">ab ${x.ab}${x.abDatum ? ' · ' + vsMonat(x.abDatum) : ''}</div><div class="vs-info">${esc(x.info)}</div></div>`).join('')}</div></details>` : '')
+    + (aus.length ? `<details class="fold" style="margin-top:10px"><summary><span>Ausgeblendet (${aus.length})</span></summary><div class="vs-list">${aus.map((x) => vsZeile(x)).join('')}</div></details>` : '')
+    + `<p class="vs-src" style="margin-top:16px">Stand: ${esc(d.stand)}. Orientierung nach den Programmen der gesetzlichen Krankenkassen, keine ärztliche Beratung. Wenn du privat versichert bist, gelten deine Tarifbedingungen.</p>`;
+}
+
+function renderVsImpf() {
+  const d = vs.data, grp = [['ja', 'Empfohlen für dich'], ['reise', 'Für deine Reisen'], ['spaeter', 'Kommt später'], ['optional', 'Bei Bedarf oder besonderem Risiko']];
+  $('vsBody').innerHTML = grp.map(([k, t]) => {
+    const items = d.impfungen.filter((i) => i.empfehlung === k); if (!items.length) return '';
+    return `<div class="vs-grp">${t}</div><div class="vs-list">${items.map((x) => vsZeile(x, true)).join('')}</div>`;
+  }).join('')
+    + `<div class="vs-grp" style="margin-top:24px">Impfpass (${d.impfDosen.length} Einträge)</div>`
+    + (d.impfDosen.length ? `<div class="vs-list">${d.impfDosen.map((i) => {
+      const k = d.impfungen.find((x) => x.id === i.impfung);
+      return `<div class="vs-row"><span class="vs-dot" style="background:var(--v-green)"></span><div style="min-width:0"><div class="vs-name" style="font-weight:500">${esc(k ? k.name : i.impfung)}${i.dosis ? ' · ' + esc(i.dosis) : ''}</div>
+        <div class="vs-meta">${[i.impfstoff, i.charge && 'Charge ' + i.charge, i.arzt].filter(Boolean).map(esc).join(' · ')}</div></div><div class="vs-st" style="color:var(--tx2)">${fmtD(i.datum)}</div>
+        <div class="vs-acts"><button type="button" data-vs-act="editImpfung" data-id="${esc(i.id)}">Bearbeiten</button></div></div>`;
+    }).join('')}</div>` : '<p class="muted">Noch nichts eingetragen. Nimm deinen gelben Impfpass zur Hand und trag jede Impfung mit Datum ein. Fehlt der Pass, kann die Hausarztpraxis den Impfstatus oft aus ihrer Kartei rekonstruieren.</p>')
+    + `<p class="vs-src" style="margin-top:16px">Grundlage: STIKO-Impfkalender 2026. Dein Alter und die Risiken aus dem Gesundheitsprofil bestimmen, was als empfohlen gilt.</p>`;
+}
+
+function renderVsTermine() {
+  const d = vs.data;
+  const geplant = d.termine.filter((t) => t.status === 'geplant').sort((a, b) => (a.datum < b.datum ? -1 : 1));
+  const verlauf = d.termine.filter((t) => t.status === 'erledigt');
+  const zeile = (t, istGeplant) => {
+    const vorbei = istGeplant && t.datum < d.heute;
+    return `<div class="vs-row"><span class="vs-dot" style="background:${istGeplant ? (vorbei ? 'var(--v-amber)' : 'var(--v-blue)') : 'var(--v-green)'}"></span>
+      <div style="min-width:0"><div class="vs-name">${esc(t.titel)}</div><div class="vs-meta">${[t.uhrzeit && t.uhrzeit + ' Uhr', t.arzt, t.fach].filter(Boolean).map(esc).join(' · ')}</div>
+      ${t.ergebnis ? `<div class="vs-meta" style="color:var(--tx3)">Ergebnis: ${esc(t.ergebnis)}</div>` : ''}${t.notiz ? `<div class="vs-meta">${esc(t.notiz)}</div>` : ''}</div>
+      <div class="vs-st" style="color:${vorbei ? 'var(--v-amber)' : 'var(--tx2)'}">${fmtD(t.datum)}${vorbei ? ' · vorbei' : ''}</div>
+      <div class="vs-acts">${istGeplant ? `<button type="button" class="vs-prim" data-vs-act="erledigtTermin" data-id="${esc(t.id)}">Erledigt</button><a href="${esc(vsKalenderLink(t))}" target="_blank" rel="noopener">In Google Kalender</a>` : ''}
+        <button type="button" data-vs-act="editTermin" data-id="${esc(t.id)}">Bearbeiten</button></div></div>`;
+  };
+  $('vsBody').innerHTML = `<div class="vs-grp">Geplant</div>${geplant.length ? `<div class="vs-list">${geplant.map((t) => zeile(t, true)).join('')}</div>` : '<p class="muted">Kein Termin geplant.</p>'}
+    <div class="vs-grp" style="margin-top:24px">Verlauf</div>${verlauf.length ? `<div class="vs-list">${verlauf.map((t) => zeile(t, false)).join('')}</div>` : '<p class="muted">Noch keine erledigten Termine. Trag frühere Besuche nach, dann rechnet der Plan die nächsten Fälligkeiten richtig aus.</p>'}`;
+}
+
+function renderVsProfil() {
+  const d = vs.data, p = d.profil;
+  const f = (label, name, opt = {}) => {
+    const v = esc(p[name] || '');
+    if (opt.sel) return `<label class="field ${opt.wide ? 'wide' : ''}"><span class="lbl">${label}</span><select class="inp" name="${name}">${opt.sel.map(([k, t]) => `<option value="${k}" ${p[name] === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    if (opt.area) return `<label class="field wide"><span class="lbl">${label}</span><textarea class="inp" name="${name}" placeholder="${esc(opt.ph || '')}">${v}</textarea></label>`;
+    return `<label class="field ${opt.wide ? 'wide' : ''}"><span class="lbl">${label}</span><input class="inp" name="${name}" type="${opt.type || 'text'}" value="${v}" placeholder="${esc(opt.ph || '')}" ${opt.type === 'number' ? 'min="0" step="1"' : ''}></label>`;
+  };
+  const cbs = (name, map, keine) => {
+    const set = String(p[name] || '').split(',').map((s) => s.trim());
+    return Object.keys(map).map((k) => `<label class="vs-cb"><input type="checkbox" data-vs-multi="${name}" value="${k}" ${set.includes(k) ? 'checked' : ''}>${esc(map[k])}</label>`).join('')
+      + (keine ? `<label class="vs-cb"><input type="checkbox" data-vs-multi="${name}" value="keine" ${set.includes('keine') ? 'checked' : ''}>Keine bekannt</label>` : '');
+  };
+  const jn = [['', '–'], ['ja', 'Ja, vorhanden'], ['nein', 'Nein'], ['geplant', 'Will ich erstellen']];
+  $('vsBody').innerHTML = `<form class="vs-form" id="vsProfil">
+    <fieldset><legend>Basis</legend>${f('Geburtsdatum', 'geburtsdatum', { type: 'date' })}${f('Geschlecht', 'geschlecht', { sel: [['', '–'], ['m', 'Männlich'], ['w', 'Weiblich'], ['d', 'Divers']] })}
+      ${f('Rauchen', 'raucher', { sel: [['', '–'], ['nie', 'Nie geraucht'], ['ehemals', 'Ehemals'], ['aktiv', 'Rauche aktuell']] })}${f('Jahre geraucht', 'raucher_jahre', { type: 'number' })}${f('Packungsjahre', 'packungsjahre', { type: 'number', ph: 'Packungen/Tag × Jahre' })}</fieldset>
+    <fieldset><legend>Versicherung</legend>${f('Krankenversicherung', 'versicherung', { sel: [['', '–'], ['gesetzlich', 'Gesetzlich'], ['privat', 'Privat']] })}${f('Krankenkasse', 'krankenkasse', { ph: 'z. B. TK, AOK …' })}</fieldset>
+    <fieldset><legend>Ärzte</legend>${f('Hausarzt', 'hausarzt', { ph: 'Name, Praxis, Telefon' })}${f('Zahnarzt', 'zahnarzt', { ph: 'Name, Praxis, Telefon' })}${f('Hautarzt', 'hautarzt')}${f('Augenarzt', 'augenarzt')}
+      ${f('Weitere Ärzte', 'weitere_aerzte', { area: true, ph: 'Urologe, Orthopäde, Physiotherapie …' })}</fieldset>
+    <fieldset><legend>Notfalldaten</legend>${f('Blutgruppe', 'blutgruppe', { sel: [['', '–'], ['0+', '0 Rh+'], ['0-', '0 Rh−'], ['A+', 'A Rh+'], ['A-', 'A Rh−'], ['B+', 'B Rh+'], ['B-', 'B Rh−'], ['AB+', 'AB Rh+'], ['AB-', 'AB Rh−'], ['unbekannt', 'Unbekannt']] })}
+      ${f('Notfallkontakt', 'notfallkontakt', { ph: 'Name, Beziehung, Telefon' })}${f('Allergien & Unverträglichkeiten', 'allergien', { area: true, ph: 'Medikamente, Lebensmittel, Pollen …' })}
+      ${f('Vorerkrankungen & OPs', 'vorerkrankungen', { area: true })}${f('Dauermedikation', 'dauermedikation', { area: true, ph: 'Präparat, Dosis, seit wann' })}</fieldset>
+    <fieldset><legend>Familiäre Vorbelastung (Eltern, Geschwister)</legend>${cbs('familie', d.familie, true)}</fieldset>
+    <fieldset><legend>Besondere Umstände (für Impfempfehlungen)</legend>${cbs('risiken', d.risiken)}</fieldset>
+    <fieldset><legend>Vorsorgedokumente</legend>${f('Organspendeausweis / Register', 'organspende', { sel: [['', '–'], ['ja', 'Ja, eingetragen'], ['nein', 'Nein, bewusst nicht'], ['geplant', 'Will ich entscheiden']] })}
+      ${f('Patientenverfügung', 'patientenverfuegung', { sel: jn })}${f('Vorsorgevollmacht', 'vorsorgevollmacht', { sel: jn })}</fieldset>
+    <button class="btn" type="submit" style="align-self:flex-start;padding:0 28px">Profil speichern</button>
+    <p class="vs-src" style="margin:0">Diese Angaben liegen nur in deiner Tabelle „Lebensdashboard-DB“ (Blatt vorsorge_profil) und dienen der Berechnung deines Plans.</p></form>`;
+}
+
+function renderVsBefunde() {
+  const b = $('vsBody');
+  if (!vs.docs) {
+    b.innerHTML = '<p class="muted">Lade Befunde aus Drive …</p>';
+    vsApi.docs().then((x) => { vs.docs = x; if (vs.tab === 'befunde') renderVsBefunde(); })
+      .catch((err) => { b.innerHTML = `<p class="muted">Befunde konnten nicht geladen werden: ${esc(err.message || err)}</p>`; });
+    return;
+  }
+  const d = vs.docs, gruppen = d.ordner.map((f) => ({ ...f, dateien: d.dateien.filter((x) => x.ordner === f.name) }));
+  const datei = (x) => `<a class="hw" href="${esc(x.url)}" target="_blank" rel="noopener" style="padding:8px 10px">${svg('receipt', 16)}<span style="min-width:0;flex:1"><span style="display:block;font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><span style="font-size:11.5px;color:var(--mu)">${fmtD(x.datum)}</span></span></a>`;
+  b.innerHTML = `<div class="row" style="align-items:flex-start"><div style="flex:1 1 380px;display:flex;flex-direction:column;gap:10px">
+      ${gruppen.map((g) => `<details class="fold" ${g.dateien.length ? 'open' : ''}><summary>${svg('folder', 16)}<span>${esc(g.name)}</span><span class="muted" style="font-weight:500">${g.dateien.length}</span><svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+        <div style="display:flex;flex-direction:column">${g.dateien.map(datei).join('') || '<p class="muted" style="margin:4px 10px">Noch leer.</p>'}</div></details>`).join('')}</div>
+    <form id="vsUpload" style="flex:1 1 280px;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:var(--surf)">
+      <h3 class="ct" style="margin:0;font-size:15px">Befund hochladen</h3>
+      <label class="field"><span class="lbl">Ordner</span><select class="inp" name="ordner">${vs.data.unterordner.map((u) => `<option>${esc(u)}</option>`).join('')}</select></label>
+      <label class="field"><span class="lbl">Datei (max. 20 MB)</span><input class="inp" type="file" name="datei" required style="padding:9px 12px;height:auto"></label>
+      <button class="btn" type="submit" id="vsUpBtn">Hochladen</button>
+      <a class="chip" href="${esc(d.url)}" target="_blank" rel="noopener" style="align-self:flex-start">${svg('folder', 14)}Ordner in Drive öffnen</a>
+      <p class="vs-src" style="margin:0">Alles liegt in „Dashboard/dokumente/gesundheit“. Tipp: Impfpass-Seiten abfotografieren und unter „Impfpass“ ablegen.</p></form></div>`;
+}
+
+/* ---------- Formulare im Dialog ---------- */
+let vsLastFocus = null;
+function vsModal(html) {
+  const m = $('vsModal'); vsLastFocus = document.activeElement;
+  m.innerHTML = `<div class="vs-box" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false;
+  const first = m.querySelector('input,select,textarea'); if (first) first.focus();
+}
+function vsClose() { const m = $('vsModal'); m.hidden = true; m.innerHTML = ''; if (vsLastFocus) vsLastFocus.focus(); }
+
+function vsTerminForm(t) {
+  const d = vs.data, opts = d.untersuchungen.filter((x) => x.relevanz !== 'nein' || x.id === t.ref);
+  const erledigt = t.status === 'erledigt';
+  vsModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 class="ct" style="font-size:18px">${t.id ? 'Termin bearbeiten' : erledigt ? 'Erledigten Termin eintragen' : 'Termin planen'}</h2><button type="button" class="icon-btn" data-vs-act="close" aria-label="Schließen">×</button></div>
+    <form class="vs-form" id="vsTerminForm" style="gap:12px">
+      <input type="hidden" name="eintrag" value="${esc(t.id || '')}">
+      <label class="field"><span class="lbl">Vorsorge</span><select class="inp" name="ref"><option value="">Anderer Anlass</option>${opts.map((x) => `<option value="${esc(x.id)}" ${t.ref === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <label class="field"><span class="lbl">Anlass</span><input class="inp" name="titel" value="${esc(t.titel || '')}" placeholder="Wird aus der Vorsorge übernommen"></label>
+      <div class="vs-grid2"><label class="field"><span class="lbl">Datum</span><input class="inp" type="date" name="datum" required value="${esc(t.datum || '')}"></label>
+        <label class="field"><span class="lbl">Uhrzeit</span><input class="inp" type="time" name="uhrzeit" value="${esc(t.uhrzeit || '')}"></label></div>
+      <div class="vs-grid2"><label class="field"><span class="lbl">Arzt / Praxis</span><input class="inp" name="arzt" value="${esc(t.arzt || '')}"></label>
+        <label class="field"><span class="lbl">Status</span><select class="inp" name="status"><option value="geplant" ${!erledigt ? 'selected' : ''}>Geplant</option><option value="erledigt" ${erledigt ? 'selected' : ''}>Erledigt</option></select></label></div>
+      <label class="field"><span class="lbl">Ergebnis (nach dem Termin)</span><textarea class="inp" name="ergebnis" placeholder="z. B. alles unauffällig, Kontrolle in 6 Monaten">${esc(t.ergebnis || '')}</textarea></label>
+      <label class="field"><span class="lbl">Notiz</span><input class="inp" name="notiz" value="${esc(t.notiz || '')}"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit" style="flex:1">Speichern</button>
+        ${t.id ? `<button class="ghost danger" type="button" data-vs-act="delTermin" data-id="${esc(t.id)}" style="height:48px">Löschen</button>` : ''}</div>
+    </form>`);
+}
+
+function vsImpfForm(i) {
+  const d = vs.data, k = d.impfungen.find((x) => x.id === i.impfung);
+  vsModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 class="ct" style="font-size:18px">${i.id ? 'Impfung bearbeiten' : 'Impfung eintragen'}</h2><button type="button" class="icon-btn" data-vs-act="close" aria-label="Schließen">×</button></div>
+    <form class="vs-form" id="vsImpfForm" style="gap:12px">
+      <input type="hidden" name="eintrag" value="${esc(i.id || '')}">
+      <label class="field"><span class="lbl">Impfung</span><select class="inp" name="impfung" required>${d.katalog.impfungen.map((x) => `<option value="${esc(x.id)}" ${i.impfung === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <div class="vs-grid2"><label class="field"><span class="lbl">Datum</span><input class="inp" type="date" name="datum" required value="${esc(i.datum || '')}"></label>
+        <label class="field"><span class="lbl">Dosis</span><input class="inp" name="dosis" value="${esc(i.dosis || '')}" placeholder="${k && k.dosen > 1 ? (k.anzahl + 1) + '/' + k.dosen : 'z. B. Auffrischung'}"></label></div>
+      <div class="vs-grid2"><label class="field"><span class="lbl">Impfstoff</span><input class="inp" name="impfstoff" value="${esc(i.impfstoff || '')}" placeholder="Name aus dem Impfpass"></label>
+        <label class="field"><span class="lbl">Charge</span><input class="inp" name="charge" value="${esc(i.charge || '')}"></label></div>
+      <label class="field"><span class="lbl">Arzt / Praxis</span><input class="inp" name="arzt" value="${esc(i.arzt || '')}"></label>
+      <label class="field"><span class="lbl">Notiz</span><input class="inp" name="notiz" value="${esc(i.notiz || '')}"></label>
+      <p class="vs-src" style="margin:0">Kombiimpfungen (z. B. Tdap-IPV) bitte für jede enthaltene Impfung einzeln eintragen: Tetanus & Diphtherie, Keuchhusten, Polio.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit" style="flex:1">Speichern</button>
+        ${i.id ? `<button class="ghost danger" type="button" data-vs-act="delImpfung" data-id="${esc(i.id)}" style="height:48px">Löschen</button>` : ''}</div>
+    </form>`);
+}
+
+function vsEigenForm() {
+  vsModal(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 class="ct" style="font-size:18px">Eigene Untersuchung</h2><button type="button" class="icon-btn" data-vs-act="close" aria-label="Schließen">×</button></div>
+    <form class="vs-form" id="vsEigenForm" style="gap:12px">
+      <label class="field"><span class="lbl">Name</span><input class="inp" name="name" required placeholder="z. B. Physiotherapie-Check, Hörtest"></label>
+      <div class="vs-grid2"><label class="field"><span class="lbl">Fachrichtung</span><input class="inp" name="fach"></label>
+        <label class="field"><span class="lbl">Intervall (Monate, 0 = einmalig)</span><input class="inp" type="number" name="intervall_monate" min="0" max="240" value="12"></label></div>
+      <label class="field"><span class="lbl">Notiz</span><input class="inp" name="notiz"></label>
+      <button class="btn" type="submit">Hinzufügen</button></form>`);
+}
+
+/* ---------- Speichern ---------- */
+async function vsCall(p, msg, danach) {
+  if (vs.busy) return; vs.busy = true;
+  try {
+    vs.data = await p; if (danach) danach(); renderVorsorge(); if (msg) toast(msg);
+    if (typeof api !== 'undefined' && api.hinweise) api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }).catch(() => {});
+  } catch (err) { toast('Fehler: ' + (err.message || err)); }
+  vs.busy = false;
+}
+const vsFormObj = (form) => { const o = Object.fromEntries(new FormData(form).entries()); if ('eintrag' in o) { o.id = o.eintrag; delete o.eintrag; } return o; };
+
+document.addEventListener('click', (ev) => {
+  if (ev.target.id === 'vsModal') return vsClose();
+  const t = ev.target.closest('[data-vs-act],[data-vs-tab]'); if (!t || !vs.data) return;
+  if (t.dataset.vsTab) { vs.tab = t.dataset.vsTab; renderVorsorge(); if (t.closest('#vsCheckCard')) $('vsTabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const d = vs.data, ref = t.dataset.ref, id = t.dataset.id, a = t.dataset.vsAct;
+  const u = ref && d.untersuchungen.find((x) => x.id === ref);
+  if (a === 'close') vsClose();
+  else if (a === 'neuTermin') vsTerminForm({ status: 'geplant', datum: '' });
+  else if (a === 'planen') vsTerminForm({ ref, titel: u ? u.name : '', status: 'geplant', datum: u && u.faellig && u.faellig > d.heute ? u.faellig : '' });
+  else if (a === 'nachtragen') vsTerminForm({ ref, titel: u ? u.name : '', status: 'erledigt', datum: d.heute });
+  else if (a === 'erledigtTermin') { const x = d.termine.find((y) => y.id === id); if (x) vsTerminForm({ ...x, status: 'erledigt' }); }
+  else if (a === 'editTermin') { const x = d.termine.find((y) => y.id === id); if (x) vsTerminForm(x); }
+  else if (a === 'delTermin') { if (t.dataset.sicher !== '1') { t.dataset.sicher = '1'; t.textContent = 'Wirklich löschen?'; return; } vsClose(); vsCall(vsApi.terminDel(id), 'Termin gelöscht'); }
+  else if (a === 'neuImpfung') vsImpfForm({ impfung: ref || 'td', datum: d.heute });
+  else if (a === 'editImpfung') { const x = d.impfDosen.find((y) => y.id === id); if (x) vsImpfForm(x); }
+  else if (a === 'delImpfung') { if (t.dataset.sicher !== '1') { t.dataset.sicher = '1'; t.textContent = 'Wirklich löschen?'; return; } vsClose(); vsCall(vsApi.impfungDel(id), 'Impfung gelöscht'); }
+  else if (a === 'info') { vs.offen[ref] = !vs.offen[ref]; renderVorsorge(); }
+  else if (a === 'eigen') vsEigenForm();
+  else if (a === 'planDel') { if (t.dataset.sicher !== '1') { t.dataset.sicher = '1'; t.textContent = 'Wirklich?'; return; } vsCall(vsApi.planDel(ref), 'Entfernt'); }
+});
+
+document.addEventListener('submit', (ev) => {
+  const f = ev.target, fid = f.getAttribute && f.getAttribute('id');
+  if (!f.closest || !(f.closest('#vsView') || f.closest('#vsModal'))) return;
+  ev.preventDefault();
+  if (fid === 'vsTerminForm') { const o = vsFormObj(f); vsClose(); vsCall(vsApi.termin(o), o.status === 'erledigt' ? 'Eingetragen, nächster Termin neu berechnet' : 'Termin gespeichert'); }
+  else if (fid === 'vsImpfForm') { const o = vsFormObj(f); vsClose(); vsCall(vsApi.impfung(o), 'Impfung gespeichert'); }
+  else if (fid === 'vsEigenForm') { const o = vsFormObj(f); vsClose(); vsCall(vsApi.plan(o), 'Untersuchung hinzugefügt'); }
+  else if (f.classList.contains('vs-anp')) {
+    const r = f.dataset.ref, x = vs.data.untersuchungen.find((y) => y.id === r) || {};
+    vsCall(vsApi.plan({ id: r, name: x.eigen ? x.name : '', fach: x.eigen ? x.fach : '', intervall_monate: f.elements.intervall_monate.value, aus: f.elements.aus.checked, notiz: x.eigen ? x.info : '' }), 'Plan angepasst');
+  } else if (fid === 'vsProfil') {
+    const o = vsFormObj(f);
+    ['familie', 'risiken'].forEach((k) => { o[k] = [...f.querySelectorAll(`[data-vs-multi="${k}"]:checked`)].map((c) => c.value).join(','); });
+    if (o.familie.includes('keine') && o.familie !== 'keine') o.familie = o.familie.split(',').filter((x) => x !== 'keine').join(',');
+    vsCall(vsApi.profil(o), 'Profil gespeichert');
+  } else if (fid === 'vsUpload') {
+    const file = f.elements.datei.files[0]; if (!file) return;
+    if (file.size > 20 * 1048576) return toast('Datei ist größer als 20 MB.');
+    const btn = $('vsUpBtn'); btn.disabled = true; btn.textContent = 'Lade hoch …';
+    const rd = new FileReader();
+    rd.onload = () => vsApi.upload(f.elements.ordner.value, file.name, file.type, String(rd.result).split(',')[1])
+      .then((x) => { vs.docs = x; renderVsBefunde(); toast('Hochgeladen'); })
+      .catch((err) => { toast('Upload fehlgeschlagen: ' + (err.message || err)); btn.disabled = false; btn.textContent = 'Hochladen'; });
+    rd.readAsDataURL(file);
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('vsModal').hidden) vsClose(); });
+// Ref-Auswahl im Terminformular füllt den Anlass vor.
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'ref' && e.target.closest('#vsTerminForm')) {
+    const u = vs.data.untersuchungen.find((x) => x.id === e.target.value), titel = e.target.form.elements.titel;
+    if (u) titel.value = u.name;
+  }
+});
+// Falls die Seite direkt mit #vorsorge geöffnet wurde: route() lief vor diesem Skript.
+if ((location.hash || '').slice(1) === 'vorsorge' && typeof route === 'function') route();
+</script>

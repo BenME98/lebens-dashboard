@@ -65,9 +65,9 @@ const MODULES = [
     summary: 'Belege übers Jahr sammeln, im Frühjahr fertig sortiert.',
     features: [F('Belegsammler', 'Fotos und PDFs in dokumente/steuer, nach Jahr und Art.'), F('Markieren', 'Spenden, Handwerker, Arbeitsmittel direkt aus Buchungen kennzeichnen.'), F('Checkliste', 'Was für die Erklärung noch fehlt.'), F('Kapitalerträge', 'Dividenden und Zinsen aus dem Depot übernehmen.')] },
   // ---------- Gesundheit ----------
-  { id: 'vorsorge', group: 'gesundheit', title: 'Vorsorge & Arzttermine', icon: 'heart', status: 'blueprint',
-    summary: 'Vorsorgeuntersuchungen, Impfungen und Termine im Blick.',
-    features: [F('Vorsorgeplan', 'Zahnarzt, Hautscreening, Check-up mit Intervallen und Hinweisen.'), F('Impfpass', 'Auffrischungen rechtzeitig melden.'), F('Termine', 'Mit Google Kalender verknüpft.'), F('Befunde', 'Dokumente in dokumente/gesundheit.')] },
+  { id: 'vorsorge', group: 'gesundheit', title: 'Vorsorge & Arzttermine', icon: 'heart', status: 'live',
+    summary: 'Vorsorgeplan nach Alter und Profil, Impfpass, Arzttermine und Befunde.',
+    features: [F('Kalender-Sync', 'Geplante Termine automatisch in Google Kalender eintragen statt per Link.'), F('Erinnerung per Push', 'Termin am Vortag über den Benachrichtigungskanal aus den Einstellungen.'), F('Laborwerte', 'Blutwerte wie B12, Vitamin D und Ferritin als Verlauf.'), F('Bonusheft', 'Zahnarzt-Stempel pro Jahr und Bonusstufe im Blick.'), F('Notfallkarte', 'Blutgruppe, Allergien, Medikamente und Notfallkontakt als Karte fürs Handy.')] },
   { id: 'koerper', group: 'gesundheit', title: 'Körperwerte', icon: 'pulse', status: 'blueprint',
     summary: 'Gewicht, Schlaf, Ruhepuls und Trends.',
     features: [F('Schnelleingabe', 'Werte in Sekunden vom Handy erfassen.'), F('Trends', 'Gleitender Durchschnitt statt Tagesschwankung.'), F('Import', 'Später aus Apple Health über Export oder Kurzbefehl.')] },
