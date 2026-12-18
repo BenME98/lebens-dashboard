@@ -20,6 +20,7 @@ function api_bootstrap() {
   try { sport = api_sport(); } catch (e) { console.warn('Sport: ' + e); }
   var ziele = null;
   try { ziele = api_ziele(); } catch (e) { console.warn('Ziele: ' + e); }
+  try { widgetEinrichten_(); } catch (e) { console.warn('Widget: ' + e); }
   return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport, ziele: ziele };
 }
 
