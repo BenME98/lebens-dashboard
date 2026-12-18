@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0c14">
 <script>try{if(localStorage.getItem('theme')==='hell')document.documentElement.classList.add('light')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0d0c14;--side:#121119;--card:#17161f;--surf:#1f1e29;--pop:#1a1923;--in:#0f0e16;--line:#2a2935;--line2:#22212c;--line3:#34333f;--axis:#474656;--tx:#ececf1;--tx-strong:#f4f4f8;--tx2:#dcdbe6;--tx3:#b5b4c2;--mu:#9a99a8;--mu2:#7d7c8c;--v-blue:#9cc8f7;--v-violet:#c3b8ff;--v-green:#7fe082;--v-aqua:#4fd8b8;--v-orange:#ff9a63;--v-amber:#f2c46b;--v-red:#ff8a8a;--bd:rgba(255,255,255,.08);--shadow:none;color-scheme:dark}
 html.light{--bg:#f3f4f7;--side:#ffffff;--card:#ffffff;--surf:#f2f3f6;--pop:#ffffff;--in:#f7f8fa;--line:#e3e5ea;--line2:#eceef2;--line3:#d3d6dd;--axis:#c2c5cc;--tx:#1a1923;--tx-strong:#0d0c14;--tx2:#33343d;--tx3:#50515c;--mu:#5d5e6b;--mu2:#6f7080;--v-blue:#1757ac;--v-violet:#5b45c9;--v-green:#1e7d2e;--v-aqua:#00735f;--v-orange:#b8470f;--v-amber:#8a5a00;--v-red:#c62828;--bd:rgba(0,0,0,.08);--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.05);color-scheme:light}
@@ -135,8 +135,9 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
  body.nav-open .shade{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15}
  .menu{display:inline-flex}
 }
-@media (max-width:600px){.wrap{padding:0 14px}.clock{font-size:40px!important}.card{padding:18px}#datum{font-size:11px!important}}
+@media (max-width:600px){.wrap{padding:0 14px}.card{padding:18px}}
 </style>
+<?!= include('Theme'); ?>
 </head>
 <body>
 <div class="app">
@@ -148,20 +149,18 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 <div class="shade" id="shade"></div>
 <div class="content">
 <div class="wrap">
-<header style="padding:24px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px">
+<header class="top">
   <button type="button" class="menu" id="menuBtn" aria-label="Menü öffnen" aria-controls="side" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <div style="display:flex;align-items:center;gap:16px;flex:1 1 auto;flex-wrap:wrap">
-    <span id="uhr" class="mono clock" style="font-size:52px;font-weight:700;letter-spacing:-.03em;color:var(--tx-strong);line-height:1">--:--</span>
-    <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:52px">
-      <span id="datum" style="font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)"></span>
-      <span id="gruss" style="font-size:15px;color:var(--tx2)"></span>
+  <div class="hello">
+    <span id="uhr" class="clock">--:--</span>
+    <div class="hello-txt">
+      <span id="gruss"></span>
+      <span id="datum"></span>
     </div>
   </div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px">
-    <div style="position:relative">
-      <button type="button" class="bell" id="bellBtn" aria-label="Hinweise" aria-expanded="false" aria-controls="bellPanel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellBadge" hidden>0</span></button>
-      <div class="panel" id="bellPanel" hidden></div>
-    </div>
+  <div class="bell-wrap">
+    <button type="button" class="bell" id="bellBtn" aria-label="Hinweise" aria-expanded="false" aria-controls="bellPanel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellBadge" hidden>0</span></button>
+    <div class="panel" id="bellPanel" hidden></div>
   </div>
 </header>
 
@@ -358,7 +357,7 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 </div>
 
 <div class="view" data-view="sport" hidden style="display:flex;flex-direction:column;gap:20px">
-  <h2 class="sec">Sport &amp; Gym</h2>
+  <h2 class="sec">Gym</h2>
   <section class="kpis" id="spKpis"></section>
   <section class="row">
     <div class="card" style="--glow:rgba(0,168,136,.22);flex:999 1 560px;display:flex;flex-direction:column;gap:16px">
@@ -384,7 +383,6 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
       <div id="spChart" style="position:relative"></div>
       <div class="muted" id="spChartInfo"></div>
     </div>
-    <div class="card" style="--glow:rgba(152,135,239,.26);flex:1 1 340px;display:flex;flex-direction:column;gap:14px" id="spErn"></div>
   </section>
   <div id="ext-sport"></div>
 </div>
@@ -460,8 +458,6 @@ const api = (() => {
     sportDeleteUebung: (id) => call('api_sportDeleteUebung', id),
     sportAbsolviert: (e) => call('api_sportAbsolviert', e),
     sportUndo: (e, d) => call('api_sportUndo', e, d),
-    proteinAdd: (p) => call('api_proteinAdd', p),
-    proteinDelete: (id) => call('api_proteinDelete', id),
     vertragSave: (v) => call('api_vertragSave', v),
     vertragDelete: (id) => call('api_vertragDelete', id),
     depotExtras: () => call('api_depotExtras'),
@@ -713,21 +709,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeBel
 /* ---------- Sport ---------- */
 const TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const TAGE_L = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
-const PROTEIN_QUICK = [
-  ['Tofu 200 g', 30, 280], ['Tempeh 150 g', 28, 285], ['Seitan 100 g', 25, 120], ['Sojaschnetzel 50 g', 25, 170],
-  ['Linsen 250 g gekocht', 22, 290], ['Erbsenprotein-Shake', 24, 115], ['Edamame 150 g', 17, 180], ['Haferflocken + Sojamilch', 21, 420]
-];
 const fmtKg = (v) => v === null || v === undefined || v === '' ? '–' : String(v).replace('.', ',') + ' kg';
 const fmtD = (d) => d ? d.split('-').reverse().join('.') : '';
 const isoWd = (d) => ((new Date(d + 'T12:00:00').getDay() + 6) % 7) + 1;
 let sp = { data: null, einheit: null, edit: null, uebung: null, busy: false };
-
-function volumenSpass(kg) {
-  if (kg <= 0) return 'Noch nichts bewegt diese Woche';
-  if (kg < 3000) return '≈ ' + Math.max(1, Math.round(kg / 300)) + ' Konzertflügel';
-  if (kg < 12000) return '≈ ' + String(Math.round(kg / 1200 * 10) / 10).replace('.', ',') + ' Kleinwagen';
-  return '≈ ' + String(Math.round(kg / 6000 * 10) / 10).replace('.', ',') + ' Elefanten';
-}
 
 function naechsteEinheit(d) {
   const heute = isoWd(d.heute);
@@ -757,8 +742,7 @@ function renderSport() {
   $('spKpis').innerHTML = [
     kpi('#00a888', 'rgba(0,168,136,.25)', 'Nächstes Training', next ? esc(next.name) : '–', 'var(--v-aqua)', nextTxt + (next && heuteDone.some((s) => s.einheit_id === next.id) ? ' · erledigt' : '')),
     kpi('#338ced', 'rgba(51,140,237,.25)', 'Diese Woche', d.woche.absolviert + ' / ' + d.woche.ziel, 'var(--v-blue)', d.woche.absolviert >= d.woche.ziel ? 'Wochenziel geschafft' : (d.woche.ziel - d.woche.absolviert) + ' Einheiten offen', d.woche.ziel ? d.woche.absolviert / d.woche.ziel : 0),
-    kpi('#e76624', 'rgba(231,102,36,.25)', 'Serie', d.serie + (d.serie === 1 ? ' Woche' : ' Wochen'), 'var(--v-orange)', 'in Folge mit erreichtem Wochenziel'),
-    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Bewegt diese Woche', (d.woche.volumen / 1000).toFixed(1).replace('.', ',') + ' t', 'var(--v-violet)', volumenSpass(d.woche.volumen))
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Serie', d.serie + (d.serie === 1 ? ' Woche' : ' Wochen'), 'var(--v-orange)', 'in Folge mit erreichtem Wochenziel')
   ].join('');
 
   $('spTabs').innerHTML = d.einheiten.map((e) => `<button type="button" role="tab" class="tab ${e.id === sp.einheit ? 'on' : ''}" aria-selected="${e.id === sp.einheit}" data-einheit="${esc(e.id)}"><small>${TAGE[e.wochentag]}${e.wochentag === heuteWd ? ' · heute' : ''}</small>${esc(e.name)}</button>`).join('');
@@ -793,7 +777,6 @@ function renderSport() {
   if (!sp.uebung || !namen.includes(sp.uebung)) sp.uebung = namen.find((n) => (d.verlauf[n] || []).length) || namen[0];
   $('spUebSel').innerHTML = namen.map((n) => `<option ${n === sp.uebung ? 'selected' : ''}>${esc(n)}</option>`).join('');
   renderSportChart();
-  renderErnaehrung();
 }
 
 function editRow(u) {
@@ -835,29 +818,8 @@ function renderSportChart() {
   $('spChartInfo').textContent = pts.length + (pts.length === 1 ? ' Training' : ' Trainings') + ' · Bestwert ' + fmtKg(Math.max(...vals)) + (diff > 0 ? ' · +' + fmtKg(Math.round(diff * 10) / 10) + ' seit ' + fmtD(pts[0].datum) : '');
 }
 
-function renderErnaehrung() {
-  const n = sp.data.ernaehrung, z = n.ziele, box = $('spErn');
-  const head = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ct">Ernährung</h2><span class="lbl">${esc(n.profil.ernaehrung)} · Muskelaufbau</span></div>`;
-  if (!z) {
-    box.innerHTML = head + `<p class="muted" style="margin:0;line-height:1.5">Für dein Kalorien- und Proteinziel fehlt nur noch dein Körpergewicht (${n.profil.cm} cm, ${n.profil.alter} Jahre sind hinterlegt).</p>
-      <form id="kgForm" style="display:flex;gap:10px;align-items:flex-end"><label class="field" style="flex:1"><span class="lbl">Körpergewicht kg</span><input class="inp" name="kg" type="number" min="40" max="200" step="0.1" required></label><button class="ghost" type="submit" style="height:44px">Speichern</button></form>`;
-    return;
-  }
-  const pct = Math.min(1, n.heute.protein / z.protein), c = 2 * Math.PI * 34;
-  box.innerHTML = head + `
-    <div style="display:flex;align-items:center;gap:18px">
-      <svg width="88" height="88" viewBox="0 0 88 88" role="img" aria-label="Protein heute ${Math.round(n.heute.protein)} von ${z.protein} Gramm" style="flex:none"><circle cx="44" cy="44" r="34" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="44" cy="44" r="34" fill="none" stroke="#9887ef" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"/><text x="44" y="48" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx-strong)" font-family="JetBrains Mono,monospace">${Math.round(pct * 100)}%</text></svg>
-      <div style="display:flex;flex-direction:column;gap:4px"><span class="lbl">Protein heute</span><span class="mono" style="font-size:22px;font-weight:700;color:var(--v-violet)">${Math.round(n.heute.protein)} / ${z.protein} g</span><span class="muted" style="font-size:12px">${n.heute.kcal ? Math.round(n.heute.kcal) + ' kcal erfasst · ' : ''}Ziel ${z.kcal.toLocaleString('de-DE')} kcal</span></div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px">${PROTEIN_QUICK.map((q, i) => `<button type="button" class="chip" data-q="${i}" style="cursor:pointer">+ ${esc(q[0])} <span class="muted">${q[1]} g</span></button>`).join('')}</div>
-    ${n.heute.eintraege.length ? `<div style="display:flex;flex-direction:column">${n.heute.eintraege.map((x) => `<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line2)"><span style="flex:1">${esc(x.label)}</span><span class="mono">${x.protein} g</span><button type="button" class="icon-btn" data-pdel="${esc(x.id)}" aria-label="Eintrag löschen" style="width:32px;height:32px">×</button></div>`).join('')}</div>` : ''}
-    <div style="padding:12px 14px;border-radius:12px;background:var(--surf);font-size:12.5px;line-height:1.6;color:var(--tx2)">
-      <strong>Deine Ziele (${n.profil.kg} kg, ${n.profil.cm} cm, ${n.profil.alter} J.):</strong> ca. ${z.kcal.toLocaleString('de-DE')} kcal (Erhalt ${z.erhalt.toLocaleString('de-DE')} + 10 %), Protein ${z.proteinMin}–${z.proteinMax} g, also rund ${z.proMahlzeit} g auf 4 Mahlzeiten.<br>
-      Vegan-Tipps: Soja und Erbse kombinieren (Leucin), Kreatin 3–5 g täglich lohnt sich besonders vegan, B12 immer supplementieren, Omega-3 aus Algenöl, im Winter Vitamin D. Richtwerte, keine ärztliche Beratung.</div>`;
-}
-
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest('[data-einheit],[data-step],[data-edit],[data-cancel],[data-del],[data-q],[data-pdel],#spAdd,#spDoneBtn,#spUndo');
+  const t = ev.target.closest('[data-einheit],[data-step],[data-edit],[data-cancel],[data-del],#spAdd,#spDoneBtn,#spUndo');
   if (!t || !sp.data) return;
   const d = sp.data, e = d.einheiten.find((x) => x.id === sp.einheit);
   if (t.dataset.einheit) { sp.einheit = t.dataset.einheit; sp.edit = null; renderSport(); }
@@ -873,8 +835,6 @@ document.addEventListener('click', (ev) => {
   else if (t.id === 'spAdd') { sp.edit = 'neu'; renderSport(); }
   else if (t.id === 'spDoneBtn') { spCall(api.sportAbsolviert(e.id)).then(() => toast(e.name + ' gespeichert. Weiter so!')); }
   else if (t.id === 'spUndo') { spCall(api.sportUndo(e.id, d.heute)); }
-  else if (t.dataset.q) { const q = PROTEIN_QUICK[+t.dataset.q]; spCall(api.proteinAdd({ label: q[0], protein: q[1], kcal: q[2] })); }
-  else if (t.dataset.pdel) { spCall(api.proteinDelete(t.dataset.pdel)); }
 });
 document.addEventListener('submit', (ev) => {
   const f = ev.target;
@@ -883,10 +843,7 @@ document.addEventListener('submit', (ev) => {
     const w = Object.fromEntries(new FormData(f).entries());
     sp.edit = null;
     spCall(api.sportSaveUebung({ id: f.dataset.form || null, einheit_id: sp.einheit, name: w.name, gewicht: w.gewicht, saetze: w.saetze, wdh: w.wdh, schritt: w.schritt }));
-  } else if (f.id === 'kgForm') {
-    ev.preventDefault();
-    const kg = new FormData(f).get('kg');
-    api.saveEinstellungen({ koerpergewicht_kg: kg }).then((s) => { state.settings = s; sp.data = null; loadSport(); }).catch((err) => toast('Fehler: ' + (err.message || err)));
+
   }
 });
 ['spIntervall', 'spVorlauf'].forEach((id) => $(id).addEventListener('change', () => {
