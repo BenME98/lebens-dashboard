@@ -7,7 +7,7 @@ Die Dateien hier sind eine Kopie zum Nachvollziehen; geändert wird das Widget �
 ## Datenfluss
 
 ```
-Apps Script (Widget.gs, stündlich)  →  Google-Dokument "Lebens-Dashboard Widget" (eine Zeile JSON, Dashboard-Ordner)
+Apps Script (Abschnitt Widget in Code.gs, stündlich)  →  Google-Dokument "Lebens-Dashboard Widget" (eine Zeile JSON, Dashboard-Ordner)
                                      →  Widget liest es über den Google-Drive-Connector (search_files, read_file_content)
 ```
 

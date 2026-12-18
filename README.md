@@ -27,7 +27,7 @@ Neue Lebensbereiche kommen als eigene Tabellen, eigene `api_*`-Funktionen und ei
 3. **Bereitstellen → Neue Bereitstellung → Web-App** (Ausführen als: Ich, Zugriff: Nur ich).
 4. URL als Lesezeichen speichern, am Smartphone „Zum Home-Bildschirm hinzufügen“.
 
-Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, `Ziele.gs`, `Halbmarathon.gs`, `Widget.gs`, `Monatsabschluss.gs`, `Vorsorge.gs`, HTML-Dateien `Index`, `Theme`, `Modules`, `Immobilien`, `Ziele`, `Halbmarathon`, `Monatsabschluss` und `Vorsorge`, dazu `appsscript.json`.
+Die App besteht nur aus zwei Dateien: `Code.gs` (gesamtes Backend) und `Index.html` (gesamtes Frontend inklusive Design und aller Module), dazu das Manifest `appsscript.json`. Alle anderen Dateien im Apps-Script-Editor können gelöscht werden.
 Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabelle das Apps-Script-Projekt gebunden ist.
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
@@ -50,28 +50,28 @@ Dashboard/
   backups/               Wöchentliche Datenbank-Kopien
 ```
 
-Alle IDs stehen ausschließlich in `apps-script/Config.gs`.
+Alle IDs stehen ausschließlich in dem Abschnitt „Config“ am Anfang von `apps-script/Code.gs`.
 
 ## Module und Blueprints
 
-Alle Bereiche sind in `apps-script/Modules.html` registriert (Gruppe, Titel, Icon, Status, geplante Funktionen).
+Alle Bereiche sind in `apps-script/Index.html` registriert (Abschnitt „Modules“) (Gruppe, Titel, Icon, Status, geplante Funktionen).
 Status `live` und `teil` haben eigene Ansichten, `blueprint` zeigt automatisch eine Seite mit den geplanten Funktionen.
 Ein Modul wird gebaut, indem es eine eigene View bekommt und sein Status auf `live` wechselt.
 
 ## Hinweise (Glocke)
 
-`apps-script/Hinweise.gs` enthält das Regelwerk. Jede Regel liefert Hinweise mit Stufe (info, warnung, dringend), Bereich und Link.
+Der Abschnitt „Hinweise“ in `apps-script/Code.gs` enthält das Regelwerk. Jede Regel liefert Hinweise mit Stufe (info, warnung, dringend), Bereich und Link.
 Neue Module ergänzen einfach eine Regel. Push aufs Handy (Telegram, ntfy oder E-Mail) ist in den Einstellungen vorbereitet.
 
 ## iOS-Widget
 
-`apps-script/Widget.gs` schreibt stündlich die wichtigsten Kennzahlen als JSON in das Google-Dokument **Lebens-Dashboard Widget** im Dashboard-Ordner.
+Der Abschnitt „Widget“ in `apps-script/Code.gs` schreibt stündlich die wichtigsten Kennzahlen als JSON in das Google-Dokument **Lebens-Dashboard Widget** im Dashboard-Ordner.
 Das iPhone-Widget in der Claude-App liest nur dieses Dokument über den Google-Drive-Connector. Details: `ios-widget/README.md`.
 Der Trigger wird beim ersten App-Start nach dem Update automatisch angelegt (oder per `setupTrigger`).
 
 ## Monatsabschluss
 
-`apps-script/Monatsabschluss.gs` und `Monatsabschluss.html`. Ab 3 Tagen vor Monatsende erscheint der Abschluss in der Glocke
+Abschnitt „Monatsabschluss“ in `Code.gs` und `Index.html`. Ab 3 Tagen vor Monatsende erscheint der Abschluss in der Glocke
 (am letzten Tag als Warnung, im Folgemonat bis zum 10. als dringend). Start auch jederzeit über die Karte auf Dashboard und Haushalt & Cashflow.
 Der Fragebogen hat sechs Schritte: Konten und Depotwert, Einnahmen, vergessene Ausgaben, Fixkosten, weitere Bereiche
 (Sparplan, Trade-Republic-Export, Miete je Immobilie, Körpergewicht, Arzttermine, Belege) und Abschluss mit Rückblick.
@@ -94,6 +94,6 @@ Verarbeitete Dateien landen im Unterordner `verarbeitet`.
 
 | Pfad | Zweck |
 |---|---|
-| `apps-script/` | Web-App: Backend (`Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`), Frontend (`Index.html`, `Modules.html`, `Immobilien.html`), Manifest |
+| `apps-script/` | Web-App: `Code.gs` (Backend), `Index.html` (Frontend), `appsscript.json` (Manifest) |
 | `docs/datenschema.md` | Tabellen und Spalten der Datenbasis |
 | `tools/import_finanzen.py` | Einmaliger Import aus der alten Tabelle „Finanzen“ |
