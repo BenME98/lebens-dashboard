@@ -27,7 +27,7 @@ Neue Lebensbereiche kommen als eigene Tabellen, eigene `api_*`-Funktionen und ei
 3. **Bereitstellen → Neue Bereitstellung → Web-App** (Ausführen als: Ich, Zugriff: Nur ich).
 4. URL als Lesezeichen speichern, am Smartphone „Zum Home-Bildschirm hinzufügen“.
 
-Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, HTML-Dateien `Index`, `Modules` und `Immobilien`, dazu `appsscript.json`.
+Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, `Widget.gs`, HTML-Dateien `Index`, `Modules` und `Immobilien`, dazu `appsscript.json`.
 Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabelle das Apps-Script-Projekt gebunden ist.
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
@@ -62,6 +62,12 @@ Ein Modul wird gebaut, indem es eine eigene View bekommt und sein Status auf `li
 
 `apps-script/Hinweise.gs` enthält das Regelwerk. Jede Regel liefert Hinweise mit Stufe (info, warnung, dringend), Bereich und Link.
 Neue Module ergänzen einfach eine Regel. Push aufs Handy (Telegram, ntfy oder E-Mail) ist in den Einstellungen vorbereitet.
+
+## iOS-Widget
+
+`apps-script/Widget.gs` schreibt stündlich die wichtigsten Kennzahlen als JSON in das Google-Dokument **Lebens-Dashboard Widget** im Dashboard-Ordner.
+Das iPhone-Widget in der Claude-App liest nur dieses Dokument über den Google-Drive-Connector. Details: `ios-widget/README.md`.
+Der Trigger wird beim ersten App-Start nach dem Update automatisch angelegt (oder per `setupTrigger`).
 
 ## Trade-Republic-Import
 

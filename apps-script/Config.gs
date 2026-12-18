@@ -87,6 +87,7 @@ function setupTrigger() {
     var b = ScriptApp.newTrigger(fn).timeBased();
     (fn === 'backupDatenbank' ? b.everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY) : b.everyDays(1)).atHour(wanted[fn]).create();
   });
+  if (typeof setupWidgetTrigger === 'function') setupWidgetTrigger();
 }
 
 /** Wöchentliche Kopie der Datenbank nach backups/, die letzten 8 bleiben. */

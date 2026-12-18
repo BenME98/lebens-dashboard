@@ -85,5 +85,6 @@ function sammleHinweise() {
   var h = hinweise_();
   setMeta_('hinweise_letzter_lauf', new Date().toISOString());
   setMeta_('hinweise_anzahl', h.length);
+  try { exportWidgetKpis(); } catch (e) { console.warn('Widget-Export: ' + e); }
   // Blueprint: sendePush_(h.filter(x => x.stufe === 'dringend' && neu)), Kanal aus einstellungen_().
 }
