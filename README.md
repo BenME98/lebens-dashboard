@@ -27,7 +27,7 @@ Neue Lebensbereiche kommen als eigene Tabellen, eigene `api_*`-Funktionen und ei
 3. **Bereitstellen → Neue Bereitstellung → Web-App** (Ausführen als: Ich, Zugriff: Nur ich).
 4. URL als Lesezeichen speichern, am Smartphone „Zum Home-Bildschirm hinzufügen“.
 
-Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, `Ziele.gs`, `Halbmarathon.gs`, `Widget.gs`, HTML-Dateien `Index`, `Theme`, `Modules`, `Immobilien`, `Ziele` und `Halbmarathon`, dazu `appsscript.json`.
+Wichtig: Alle Dateien aus `apps-script/` übernehmen: Skripte `Code.gs`, `Config.gs`, `Hinweise.gs`, `Sport.gs`, `TradeRepublic.gs`, `Depot.gs`, `Einkauf.gs`, `Immobilien.gs`, `Ziele.gs`, `Halbmarathon.gs`, `Widget.gs`, `Monatsabschluss.gs`, HTML-Dateien `Index`, `Theme`, `Modules`, `Immobilien`, `Ziele`, `Halbmarathon` und `Monatsabschluss`, dazu `appsscript.json`.
 Das Skript öffnet die Datenbasis immer per ID, es ist also egal, an welche Tabelle das Apps-Script-Projekt gebunden ist.
 
 Nach Änderungen: *Bereitstellungen verwalten → Bearbeiten → Neue Version*, die URL bleibt gleich.
@@ -68,6 +68,14 @@ Neue Module ergänzen einfach eine Regel. Push aufs Handy (Telegram, ntfy oder E
 `apps-script/Widget.gs` schreibt stündlich die wichtigsten Kennzahlen als JSON in das Google-Dokument **Lebens-Dashboard Widget** im Dashboard-Ordner.
 Das iPhone-Widget in der Claude-App liest nur dieses Dokument über den Google-Drive-Connector. Details: `ios-widget/README.md`.
 Der Trigger wird beim ersten App-Start nach dem Update automatisch angelegt (oder per `setupTrigger`).
+## Monatsabschluss
+
+`apps-script/Monatsabschluss.gs` und `Monatsabschluss.html`. Ab 3 Tagen vor Monatsende erscheint der Abschluss in der Glocke
+(am letzten Tag als Warnung, im Folgemonat bis zum 10. als dringend). Start auch jederzeit über die Karte auf Dashboard und Haushalt & Cashflow.
+Der Fragebogen hat sechs Schritte: Konten und Depotwert, Einnahmen, vergessene Ausgaben, Fixkosten, weitere Bereiche
+(Sparplan, Trade-Republic-Export, Miete je Immobilie, Körpergewicht, Arzttermine, Belege) und Abschluss mit Rückblick.
+Beim Abschließen werden Vermögensstand, Buchungen, geänderte Vertragsbeträge und Körpergewicht übernommen.
+Ein Kontostands-Abgleich (liquide Mittel gegen Vormonat plus Investiertes) schätzt, wie viel an Ausgaben nicht erfasst wurde.
 
 ## Trade-Republic-Import
 

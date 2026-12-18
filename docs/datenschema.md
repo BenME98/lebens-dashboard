@@ -31,6 +31,7 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `training_gewichte` | id, datum, uebung, gewicht_alt, gewicht_neu | Jede Gewichtsänderung, Basis für das Steigerungsintervall |
 | `ernaehrung_log` | id, datum, protein_g, kcal, label, erstellt_am | Protein-Tracker |
 | `ziele` | id, jahr, titel, bereich, art, quelle, start, ziel, stand, einheit, erledigt, notiz, reihenfolge, erstellt_am, geaendert_am | Jahresziele. art `zahl` (Start → Ziel) oder `erledigt` (Ja/Nein). Bei gesetzter quelle (`vermoegen`, `training`, `dividenden`) wird der Stand automatisch berechnet |
+| `monatsabschluss` | monat, status, abgeschlossen_am, vermoegen, einnahmen, ausgaben, ueberschuss, sparquote, daten | Ein Eintrag je Monat (status entwurf/abgeschlossen). `daten` enthält alle Antworten des Fragebogens als JSON, inklusive der IDs der dabei angelegten Buchungen. Beim Abschließen werden `vermoegen_snapshots`, `buchungen`, `vertraege` und `einstellungen.koerpergewicht_kg` aktualisiert |
 | `einstellungen` | schluessel, wert | Vom Nutzer pflegbar über die Einstellungen-Seite (Name, Kinder, Push-Kanal, Schwellenwerte) |
 | `meta` | schluessel, wert | Schema-Version, Herkunft, Depot-Kennzahlen (`tr_einstand`, `tr_guthaben`, `tr_letzter_import` …) |
 
