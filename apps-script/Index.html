@@ -689,7 +689,7 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien', 'halbmarathon'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
@@ -698,6 +698,7 @@ function route() {
   if (v === 'aktien') loadDepotExtras();
   if (v === 'einkauf') loadEinkauf();
   if (v === 'immobilien' && typeof loadImmo === 'function') loadImmo();   // Immobilien.html wird nach diesem Skript geladen
+  if (v === 'halbmarathon' && typeof loadHm === 'function') loadHm();     // Halbmarathon.html ebenso
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -1322,5 +1323,6 @@ api.bootstrap().then((b) => {
 }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
 </script>
 <?!= include('Immobilien'); ?>
+<?!= include('Halbmarathon'); ?>
 </body>
 </html>
