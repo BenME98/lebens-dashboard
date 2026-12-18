@@ -1,0 +1,202 @@
+<style>
+.zbar{position:relative;height:8px;border-radius:4px;background:var(--line2);overflow:visible}
+.zbar>i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#338ced;transition:width .3s}
+.zbar>b{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--tx3);opacity:.7}
+.zbar.ok>i{background:var(--v-green)}.zbar.late>i{background:var(--v-amber)}.zbar.miss>i{background:var(--mu2)}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.zitem{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.zitem h3{margin:0;font-size:15px;font-weight:600;color:var(--tx-strong);line-height:1.35;overflow-wrap:anywhere}
+.zmeta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--mu)}
+.zst{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:3px 7px;background:var(--line2);color:var(--tx3)}
+.zst.erreicht{color:var(--v-green);background:rgba(83,197,86,.14)}.zst.hinterher{color:var(--v-amber);background:rgba(242,166,0,.14)}.zst.verfehlt{color:var(--mu)}
+.zval{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--mu)}
+.zval strong{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:16px;color:var(--tx-strong)}
+.zq{display:flex;gap:6px;align-items:center}
+.zq .inp{height:38px;max-width:150px}
+.zq button,.zchk{height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line3);background:transparent;color:var(--tx2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.zchk.on{border-color:rgba(83,197,86,.55);color:var(--v-green);background:rgba(83,197,86,.1)}
+.zform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:16px;border-radius:16px;background:var(--surf);border:1px solid var(--line3)}
+.zform .wide{grid-column:1/-1}
+.zform[data-art="erledigt"] .z-zahl{display:none}
+.zform:not([data-quelle=""]) .z-stand{display:none}
+.zform .z-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zdash{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px 28px}
+.zdrow{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--tx);padding:4px 0;min-width:0}
+.zdrow .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.zdrow .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.zdrow .t span:last-child{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--mu);font-size:12.5px;flex:none}
+</style>
+<script>
+/* =====================================================================
+ * Ziele: Jahresziele mit Fortschrittsbalken (Seite #ziele + Karte im Dashboard)
+ * Backend: Ziele.gs (api_ziele, api_zielSave, api_zielStand, api_zielDelete, api_zielKopieren)
+ * ===================================================================== */
+const zApi = (() => {
+  const call = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  return {
+    ziele: () => call('api_ziele'),
+    save: (z) => call('api_zielSave', z),
+    stand: (id, w) => call('api_zielStand', id, w),
+    del: (id) => call('api_zielDelete', id),
+    kopieren: (id, jahr) => call('api_zielKopieren', id, jahr)
+  };
+})();
+
+let zl = { data: null, jahr: null, edit: null, del: null, busy: false, loading: false };
+
+const zZahl = (v, einheit) => {
+  if (v === null || v === undefined || v === '') return '–';
+  if (einheit === '€') return Math.round(v).toLocaleString('de-DE') + ' €';
+  return v.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + (einheit ? ' ' + einheit : '');
+};
+const zPct = (f) => Math.round(f * 100) + ' %';
+const zBereich = (id) => { const g = GROUPS.find((x) => x.id === id); return g ? g.title : ''; };
+const Z_STATUS = { erreicht: 'Erreicht', im_plan: 'Im Plan', hinterher: 'Hinterher', verfehlt: 'Nicht erreicht', geplant: 'Geplant' };
+const zBarCls = (z) => z.status === 'erreicht' ? 'ok' : z.status === 'hinterher' ? 'late' : z.status === 'verfehlt' ? 'miss' : '';
+const zBar = (z, mitSoll) => `<div class="zbar ${zBarCls(z)}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(z.fortschritt * 100)}" aria-label="${esc(z.titel)}: ${zPct(z.fortschritt)}"><i style="width:${(z.fortschritt * 100).toFixed(1)}%"></i>${mitSoll && z.status !== 'erreicht' && z.soll > 0 && z.soll < 1 ? `<b style="left:calc(${(z.soll * 100).toFixed(1)}% - 1px)" title="Soll heute ${zPct(z.soll)}"></b>` : ''}</div>`;
+const zJahrTxt = (j, d) => j === d.jahr ? 'Laufend' : j === d.jahr + 1 ? 'Planung' : j < d.jahr ? 'Rückblick' : 'Später';
+
+function loadZiele(force) {
+  if (zl.data && !force) return renderZiele();
+  if (zl.loading) return;
+  zl.loading = true;
+  if (!zl.data) $('zView').innerHTML = '<h2 class="sec">Persönlich · Ziele</h2><p class="muted">Lade Ziele …</p>';
+  zApi.ziele().then((d) => { zl.data = d; zl.loading = false; renderZiele(); renderDashZiele(); })
+    .catch((err) => { zl.loading = false; toast('Ziele laden fehlgeschlagen: ' + (err.message || err)); });
+}
+
+async function zCall(p, msg) {
+  if (zl.busy) return; zl.busy = true;
+  let ok = false;
+  try { zl.data = await p; zl.edit = null; zl.del = null; ok = true; renderZiele(); renderDashZiele(); if (msg) toast(msg); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  zl.busy = false;
+  return ok;
+}
+
+function renderZiele() {
+  const d = zl.data, view = $('zView'); if (!d || !view) return;
+  if (!zl.jahr || !d.jahre.includes(zl.jahr)) zl.jahr = d.jahr;
+  const j = zl.jahr, liste = d.ziele.filter((z) => z.jahr === j);
+  const erreicht = liste.filter((z) => z.status === 'erreicht').length;
+  const avg = liste.length ? liste.reduce((s, z) => s + z.fortschritt, 0) / liste.length : 0;
+  const hinter = liste.filter((z) => z.status === 'hinterher').length;
+  const sub = j === d.jahr ? (liste.length ? (hinter ? hinter + ' hinter dem Plan' : 'Alle im Plan') : 'Noch keine Ziele') : j > d.jahr ? 'für ' + j + ' geplant' : 'Rückblick auf ' + j;
+
+  view.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="sec" style="flex:1;margin:0">Persönlich · Ziele</h2><button type="button" class="btn" data-z-neu style="padding:0 20px;height:44px">+ Ziel hinzufügen</button></div>
+    <section class="kpis">${[
+      kpi('#338ced', 'rgba(51,140,237,.18)', 'Ziele ' + j, String(liste.length), 'var(--tx-strong)', sub),
+      kpi('#53c556', 'rgba(83,197,86,.16)', 'Erreicht', erreicht + ' / ' + liste.length, 'var(--tx-strong)', liste.length ? zPct(erreicht / liste.length) + ' deiner Ziele' : '–', liste.length ? erreicht / liste.length : 0),
+      kpi('#338ced', 'rgba(51,140,237,.18)', 'Ø Fortschritt', zPct(avg), 'var(--tx-strong)', j === d.jahr ? 'Soll heute ' + zPct(d.anteilJahr) + ' (Jahr vergangen)' : j < d.jahr ? 'Jahr abgeschlossen' : 'Startet am 1. Januar', avg)
+    ].join('')}</section>
+    <section class="card" style="--glow:rgba(51,140,237,.12);display:flex;flex-direction:column;gap:16px">
+      <div class="tabs" role="tablist" aria-label="Jahr">${d.jahre.map((y) => `<button type="button" class="tab ${y === j ? 'on' : ''}" role="tab" aria-selected="${y === j}" data-z-jahr="${y}">${y}<small>${zJahrTxt(y, d)}</small></button>`).join('')}</div>
+      ${zl.edit && !zl.edit.id ? zFormHtml(zl.edit) : ''}
+      ${liste.length ? `<div class="zgrid">${liste.map(zItemHtml).join('')}</div>`
+        : `<div class="empty" style="min-height:200px"><span style="color:var(--mu)">${svg('target', 32)}</span><span>${j > d.jahr ? 'Plane schon jetzt deine Ziele für ' + j + '.' : 'Für ' + j + ' sind noch keine Ziele eingetragen.'}</span>${zl.edit ? '' : '<button type="button" class="ghost" data-z-neu>+ Ziel hinzufügen</button>'}</div>`}
+      ${j === d.jahr ? '<div class="legend"><span><i class="sw" style="width:2px;height:12px;background:var(--tx3)"></i>Soll heute (Anteil des Jahres, der vergangen ist)</span></div>' : ''}
+    </section>
+    ${zPlanHinweis(d, j)}`;
+}
+
+/** Hinweis im laufenden Jahr: nicht erreichte Ziele ins nächste Jahr übernehmen. */
+function zPlanHinweis(d, j) {
+  if (j !== d.jahr) return '';
+  const offen = d.ziele.filter((z) => z.jahr === j && z.status !== 'erreicht');
+  const naechstes = d.ziele.filter((z) => z.jahr === j + 1);
+  if (!offen.length || naechstes.length) return '';
+  return `<section class="card" style="--glow:transparent;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1 1 280px"><h2 class="ct">Planung für ${j + 1}</h2><div class="muted" style="margin-top:4px;line-height:1.5">Für ${j + 1} gibt es noch keine Ziele. Du kannst offene Ziele über „Bearbeiten“ übernehmen oder neue anlegen.</div></div><button type="button" class="ghost" data-z-jahr="${j + 1}">Zu ${j + 1}</button></section>`;
+}
+
+function zItemHtml(z) {
+  if (zl.edit && zl.edit.id === z.id) return `<div style="grid-column:1/-1">${zFormHtml(zl.edit)}</div>`;
+  const quelle = z.quelle ? (zl.data.quellen.find((q) => q.id === z.quelle) || {}).name : '';
+  let werte, aktion = '';
+  if (z.art === 'erledigt') {
+    werte = `<div class="zval"><span>${z.erledigt ? 'Geschafft' : 'Noch offen'}</span><strong>${zPct(z.fortschritt)}</strong></div>`;
+    aktion = `<button type="button" class="zchk ${z.erledigt ? 'on' : ''}" data-z-chk="${esc(z.id)}" aria-pressed="${z.erledigt}">${z.erledigt ? '✓ Erledigt' : 'Als erledigt markieren'}</button>`;
+  } else {
+    werte = `<div class="zval"><span><strong>${zZahl(z.stand, z.einheit)}</strong> von ${zZahl(z.ziel, z.einheit)}</span><span class="mono">${zPct(z.fortschritt)}</span></div>
+      <div class="muted" style="font-size:12px;margin-top:-6px">Start ${zZahl(z.start, z.einheit)}${quelle ? ' · automatisch: ' + esc(quelle) : ''}</div>`;
+    if (!z.quelle) aktion = `<form class="zq" data-zq="${esc(z.id)}"><input class="inp" name="stand" type="number" step="any" inputmode="decimal" value="${z.stand ?? ''}" aria-label="Neuer Stand für ${esc(z.titel)}" placeholder="Stand"><button type="submit">Stand speichern</button></form>`;
+  }
+  return `<article class="zitem">
+    <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><h3>${esc(z.titel)}</h3>
+      <div class="zmeta"><span class="zst ${z.status}">${Z_STATUS[z.status]}</span>${z.bereich ? `<span>${esc(zBereich(z.bereich))}</span>` : ''}</div></div>
+      <button type="button" class="icon-btn" data-z-edit="${esc(z.id)}" aria-label="${esc(z.titel)} bearbeiten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button></div>
+    ${zBar(z, true)}${werte}
+    ${z.notiz ? `<div class="muted" style="line-height:1.5">${esc(z.notiz)}</div>` : ''}${aktion}
+  </article>`;
+}
+
+function zFormHtml(z) {
+  const d = zl.data, jahre = d.jahre.concat([d.jahre[d.jahre.length - 1] + 1]);
+  const opt = (v, t, sel) => `<option value="${esc(v)}" ${String(sel) === String(v) ? 'selected' : ''}>${esc(t)}</option>`;
+  const val = (v) => v === null || v === undefined ? '' : esc(v);
+  const naechstes = z.jahr + 1;
+  return `<form class="zform" id="zF" data-art="${z.art}" data-quelle="${z.art === 'zahl' ? esc(z.quelle || '') : ''}">
+    <div class="wide"><h2 class="ct">${z.id ? 'Ziel bearbeiten' : 'Neues Ziel'}</h2></div>
+    <label class="field wide"><span class="lbl">Titel</span><input class="inp" name="titel" required maxlength="120" value="${val(z.titel)}" placeholder="z. B. Road to 100k, Halbmarathon unter 2 h"></label>
+    <label class="field"><span class="lbl">Jahr</span><select class="inp" name="jahr">${jahre.map((y) => opt(y, y, z.jahr)).join('')}</select></label>
+    <label class="field"><span class="lbl">Bereich</span><select class="inp" name="bereich">${opt('', 'Allgemein', z.bereich)}${GROUPS.map((g) => opt(g.id, g.title, z.bereich)).join('')}</select></label>
+    <label class="field"><span class="lbl">Art</span><select class="inp" name="art">${opt('zahl', 'Messbar (Zahl)', z.art)}${opt('erledigt', 'Ja / Nein', z.art)}</select></label>
+    <label class="field z-zahl"><span class="lbl">Stand kommt aus</span><select class="inp" name="quelle">${opt('', 'Eigene Eingabe', z.quelle)}${d.quellen.map((q) => opt(q.id, q.name, z.quelle)).join('')}</select></label>
+    <label class="field z-zahl"><span class="lbl">Start</span><input class="inp" name="start" type="number" step="any" inputmode="decimal" value="${val(z.start)}" placeholder="0"></label>
+    <label class="field z-zahl"><span class="lbl">Ziel</span><input class="inp" name="ziel" type="number" step="any" inputmode="decimal" value="${val(z.ziel)}"></label>
+    <label class="field z-zahl z-stand"><span class="lbl">Aktueller Stand</span><input class="inp" name="stand" type="number" step="any" inputmode="decimal" value="${val(z.stand)}"></label>
+    <label class="field z-zahl"><span class="lbl">Einheit</span><input class="inp" name="einheit" maxlength="20" value="${val(z.einheit)}" placeholder="€, km, Einheiten …"></label>
+    <label class="field wide"><span class="lbl">Notiz</span><input class="inp" name="notiz" maxlength="300" value="${val(z.notiz)}" placeholder="Warum ist dir das wichtig? Wie willst du es schaffen?"></label>
+    <div class="z-btns">
+      <button type="submit" class="btn" style="height:44px;padding:0 22px">Speichern</button>
+      <button type="button" class="ghost plain" data-z-cancel style="height:44px">Abbrechen</button>
+      ${z.id ? `<span style="flex:1"></span><button type="button" class="ghost" data-z-copy="${esc(z.id)}" data-jahr="${naechstes}" style="height:44px">In ${naechstes} übernehmen</button>
+        <button type="button" class="ghost ${zl.del === z.id ? 'danger' : 'plain'}" data-z-del="${esc(z.id)}" style="height:44px">${zl.del === z.id ? 'Wirklich löschen?' : 'Löschen'}</button>` : ''}
+    </div>
+  </form>`;
+}
+
+/** Kompakte Karte „Ziele <Jahr>“ im großen Dashboard. */
+function renderDashZiele() {
+  const box = $('dashZiele'); if (!box) return;
+  const d = zl.data; if (!d) { box.hidden = true; return; }
+  const liste = d.ziele.filter((z) => z.jahr === d.jahr);
+  const erreicht = liste.filter((z) => z.status === 'erreicht').length;
+  box.hidden = false;
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="ct">Ziele ${d.jahr}</h2>
+      <span class="lbl">${liste.length ? erreicht + ' von ' + liste.length + ' erreicht · ' : ''}Jahr zu ${zPct(d.anteilJahr)} vorbei</span></div>
+    ${liste.length ? `<div class="zdash">${liste.map((z) => `<a class="zdrow" href="#ziele"><span class="t"><span>${esc(z.titel)}</span><span>${zPct(z.fortschritt)}</span></span>${zBar(z, true)}<span class="muted" style="font-size:12px">${z.art === 'zahl' ? zZahl(z.stand, z.einheit) + ' von ' + zZahl(z.ziel, z.einheit) : (z.erledigt ? 'Erledigt' : 'Offen')} · ${Z_STATUS[z.status]}</span></a>`).join('')}</div>`
+      : `<p class="muted" style="margin:0">Für ${d.jahr} sind noch keine Ziele eingetragen. <a href="#ziele">Ziele anlegen</a></p>`}`;
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-z-neu],[data-z-jahr],[data-z-edit],[data-z-cancel],[data-z-del],[data-z-copy],[data-z-chk]');
+  if (!t || !zl.data) return;
+  if (t.hasAttribute('data-z-neu')) { zl.edit = { id: '', jahr: zl.jahr, titel: '', bereich: '', art: 'zahl', quelle: '', start: null, ziel: null, stand: null, einheit: '', notiz: '' }; zl.del = null; renderZiele(); const f = $('zF'); if (f) { f.scrollIntoView({ block: 'nearest' }); f.elements.titel.focus(); } }
+  else if (t.dataset.zJahr) { zl.jahr = +t.dataset.zJahr; zl.edit = null; zl.del = null; renderZiele(); }
+  else if (t.dataset.zEdit) { const z = zl.data.ziele.find((x) => x.id === t.dataset.zEdit); zl.edit = z ? { ...z } : null; zl.del = null; renderZiele(); }
+  else if (t.hasAttribute('data-z-cancel')) { zl.edit = null; zl.del = null; renderZiele(); }
+  else if (t.dataset.zDel) { if (zl.del !== t.dataset.zDel) { zl.del = t.dataset.zDel; renderZiele(); } else zCall(zApi.del(t.dataset.zDel), 'Ziel gelöscht'); }
+  else if (t.dataset.zCopy) { const j = +t.dataset.jahr; zCall(zApi.kopieren(t.dataset.zCopy, j), 'In ' + j + ' übernommen').then((ok) => { if (ok) { zl.jahr = j; renderZiele(); } }); }
+  else if (t.dataset.zChk) { const z = zl.data.ziele.find((x) => x.id === t.dataset.zChk); if (z) zCall(zApi.stand(z.id, !z.erledigt), z.erledigt ? 'Wieder offen' : 'Geschafft!'); }
+});
+document.addEventListener('change', (ev) => {
+  const f = ev.target.form; if (!f || f.id !== 'zF') return;
+  if (ev.target.name === 'art') f.dataset.art = ev.target.value;
+  if (ev.target.name === 'art' || ev.target.name === 'quelle') f.dataset.quelle = f.elements.art.value === 'zahl' ? f.elements.quelle.value : '';
+  if (ev.target.name === 'quelle' && ev.target.value) { const q = zl.data.quellen.find((x) => x.id === ev.target.value); if (q) f.elements.einheit.value = q.einheit; }
+});
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (f.id === 'zF') {
+    ev.preventDefault();
+    const w = Object.fromEntries(new FormData(f).entries());
+    zCall(zApi.save({ ...w, id: zl.edit && zl.edit.id, erledigt: zl.edit && zl.edit.erledigt }), 'Ziel gespeichert').then((ok) => { if (ok) { zl.jahr = +w.jahr; renderZiele(); } });
+  } else if (f.dataset && f.dataset.zq) {
+    ev.preventDefault();
+    zCall(zApi.stand(f.dataset.zq, f.elements.stand.value), 'Stand gespeichert');
+  }
+});
+
+if ((location.hash || '').slice(1) === 'ziele') loadZiele();
+</script>
