@@ -40,6 +40,23 @@ body{font-family:Inter,system-ui,sans-serif;color:var(--tx);-webkit-font-smoothi
 .wrap{max-width:1360px;margin:0 auto;padding:0 24px}
 .row{display:flex;flex-wrap:wrap;gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.bt-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.bt-stat{padding:12px 14px;border-radius:12px;background:var(--surf);display:flex;flex-direction:column;gap:4px}
+.bt-stat b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.bt-stat span{font-size:12px;color:var(--mu);line-height:1.4}
+.ng-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.ng-row .mono{font-weight:700}
+.fsa-bar{position:relative;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.fsa-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.ev.got{background:rgba(83,197,86,.22);color:var(--tx)}
+.ev.miss{background:transparent;border:1px dashed var(--v-red);color:var(--mu)}
+.ev.wait{background:transparent;border:1px dashed var(--mu2);color:var(--mu)}
+.inv-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
+.inv-row:last-child{border-bottom:0}
+.inv-docs{display:inline-flex;gap:4px;flex-wrap:wrap}
+.inv-docs span{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--surf);color:var(--mu)}
+.inv-docs span.ok{background:rgba(83,197,86,.18);color:var(--v-green)}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 .muted{font-size:13px;color:var(--mu)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--bd);font-size:13px;color:var(--tx2)}
@@ -329,30 +346,21 @@ header.top{padding:24px 0 4px;display:flex;align-items:center;gap:16px}
 <div class="view" data-view="cashflow" style="display:flex;flex-direction:column;gap:20px">
   <section class="kpis" id="kpis" aria-label="Kennzahlen"></section>
 
-  <h2 class="sec">Erfassen &amp; Budget</h2>
+  <h2 class="sec">Budget &amp; Notgroschen</h2>
   <section class="row">
-    <div class="card" style="--glow:rgba(51,140,237,.2);flex:1 1 520px;display:flex;flex-direction:column;gap:18px">
+    <div class="card" style="--glow:rgba(226,77,139,.22);flex:999 1 520px;display:flex;flex-direction:column;gap:16px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
-        <h2 class="ct">Buchung erfassen</h2><span class="lbl">Fixkosten werden automatisch gebucht</span>
+        <div><h2 class="ct">Im Budget geblieben?</h2><div class="muted" style="margin-top:4px">Aus dem Monatsabschluss: Musste der N26-Notgroschen bei den Unterkonten aushelfen?</div></div>
+        <span class="lbl" id="btSerie"></span>
       </div>
-      <div role="group" aria-label="Art der Buchung" style="display:inline-flex;gap:4px;background:var(--in);padding:4px;border-radius:10px;align-self:flex-start">
-        <button type="button" class="seg" data-typ="Ausgabe">Ausgabe</button>
-        <button type="button" class="seg" data-typ="Einnahme">Einnahme</button>
-      </div>
-      <form id="form" style="display:flex;flex-direction:column;gap:12px">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
-          <label class="field"><span class="lbl">Datum</span><input class="inp" type="date" id="fDatum" required></label>
-          <label class="field"><span class="lbl">Betrag (€)</span><input class="inp" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" id="fBetrag" required></label>
-          <label class="field"><span class="lbl">Kategorie</span><select class="inp" id="fKat"></select></label>
-        </div>
-        <label class="field"><span class="lbl">Notiz (optional)</span><input class="inp" type="text" maxlength="200" placeholder="z. B. Wocheneinkauf" id="fNotiz"></label>
-        <button class="btn" type="submit" id="fSave">Buchung speichern</button>
-      </form>
-      <div id="liste" style="border-top:1px solid var(--line)"></div>
+      <div id="btStats" class="bt-stats"></div>
+      <div id="btChart"></div>
+      <div id="btKat"></div>
     </div>
-    <div class="card" style="--glow:rgba(226,77,139,.22);flex:1 1 340px;display:flex;flex-direction:column;gap:20px">
-      <div><h2 class="ct">Budget Soll gegen Ist</h2><div class="muted" id="budgetSub" style="margin-top:4px"></div></div>
-      <div id="budgets" style="display:flex;flex-direction:column;gap:20px"></div>
+    <div class="card" style="--glow:rgba(0,168,136,.22);flex:1 1 320px;display:flex;flex-direction:column;gap:16px">
+      <div><h2 class="ct">Notgroschen</h2><div class="muted" id="ngSub" style="margin-top:4px"></div></div>
+      <div id="ngBox" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div id="budgets" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:14px"></div>
       <div id="fixHinweis" style="margin-top:auto;padding:14px 16px;background:var(--surf);border-radius:12px;font-size:13px;color:var(--tx2);line-height:1.5"></div>
     </div>
   </section>
@@ -424,10 +432,10 @@ header.top{padding:24px 0 4px;display:flex;align-items:center;gap:16px}
         <h2 class="ct" id="calTitel" style="min-width:150px;text-align:center" aria-live="polite"></h2>
         <button type="button" class="icon-btn" id="calNext" aria-label="Nächster Monat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
-      <span style="font-size:13px;color:var(--mu)">Erwartet netto <strong class="mono" id="calSumme" style="color:var(--v-violet);font-size:16px">–</strong></span>
+      <span style="font-size:13px;color:var(--mu)" id="calSumBox">Erwartet netto <strong class="mono" id="calSumme" style="color:var(--v-violet);font-size:16px">–</strong></span>
       <button type="button" class="ghost" id="calRefresh">Termine aktualisieren</button>
     </div>
-    <div class="legend"><span><i class="sw" style="background:rgba(152,135,239,.5)"></i>Zahltag mit Betrag</span><span><i class="sw" style="border:1px dashed var(--v-amber)"></i>Ex-Tag (bis zum Vortag halten)</span><span><i style="font-style:italic">kursiv</i> = geschätzt</span></div>
+    <div class="legend"><span><i class="sw" style="background:rgba(83,197,86,.5)"></i>Erhalten (laut Import)</span><span><i class="sw" style="background:rgba(152,135,239,.5)"></i>Zahltag erwartet</span><span><i class="sw" style="border:1px dashed var(--v-red)"></i>Angekündigt, nicht erhalten</span><span><i class="sw" style="border:1px dashed var(--v-amber)"></i>Ex-Tag (bis zum Vortag halten)</span><span><i style="font-style:italic">kursiv</i> = geschätzt</span></div>
     <div class="cal" id="calGrid" role="grid" aria-label="Dividendenkalender"></div>
     <div id="calList"></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-top:1px solid var(--line);padding-top:14px">
@@ -435,6 +443,22 @@ header.top{padding:24px 0 4px;display:flex;align-items:center;gap:16px}
       <label class="field"><span class="lbl">Ex-Tag vorher melden</span><select class="inp" id="calVorlauf"><option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></label>
     </div>
     <div class="muted" id="calInfo" style="line-height:1.5;font-size:12.5px"></div>
+  </section>
+
+  <h2 class="sec">Freistellungsauftrag</h2>
+  <section class="row">
+    <div class="card" style="--glow:rgba(242,166,0,.2);flex:999 1 520px;display:flex;flex-direction:column;gap:16px" id="fsaCard">
+      <div><h2 class="ct">Sparerpauschbetrag bei Trade Republic</h2><div class="muted" id="fsaSub" style="margin-top:4px">Lade …</div></div>
+      <div id="fsaMain" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+    <div class="card" style="--glow:rgba(51,140,237,.18);flex:1 1 300px;display:flex;flex-direction:column;gap:14px">
+      <h2 class="ct">Deine Aufteilung</h2>
+      <label class="field"><span class="lbl">Sparerpauschbetrag gesamt</span><select class="inp" id="fsaGesamt"><option value="1000">1.000 € (ledig)</option><option value="2000">2.000 € (zusammen veranlagt)</option></select></label>
+      <label class="field"><span class="lbl">Davon bei Trade Republic erteilt (€)</span><input class="inp" type="number" min="0" max="2000" step="50" id="fsaTr" inputmode="numeric"></label>
+      <div class="muted" id="fsaRest" style="font-size:12.5px;line-height:1.5"></div>
+      <button type="button" class="ghost" id="fsaSave">Speichern</button>
+      <div id="fsaJahre"></div>
+    </div>
   </section>
 
   <h2 class="sec">Rebalancing</h2>
@@ -496,7 +520,6 @@ header.top{padding:24px 0 4px;display:flex;align-items:center;gap:16px}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
         <label class="field"><span class="lbl">Import-Warnung nach Tagen</span><input class="inp" type="number" min="7" name="import_warnung_tage"></label>
         <label class="field"><span class="lbl">Snapshot-Hinweis nach Tagen</span><input class="inp" type="number" min="7" name="vermoegen_snapshot_tage"></label>
-        <label class="field"><span class="lbl">Budget-Warnung ab %</span><input class="inp" type="number" min="50" max="150" name="budget_warnung_prozent"></label>
         <label class="field"><span class="lbl">Dividenden-Hinweise</span><select class="inp" name="dividenden_hinweise"><option value="beide">Ex-Tag und Zahltag</option><option value="ex">Nur Ex-Tag</option><option value="zahlung">Nur Zahltag</option><option value="aus">Aus</option></select></label>
         <label class="field"><span class="lbl">Ex-Tag vorher melden</span><select class="inp" name="dividenden_vorlauf_tage"><option value="1">1 Tag</option><option value="2">2 Tage</option><option value="3">3 Tage</option><option value="5">5 Tage</option><option value="7">7 Tage</option></select></label>
         <label class="field"><span class="lbl">REWE-Rhythmus</span><select class="inp" name="einkauf_rhythmus_tage"><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option><option value="21">alle 3 Wochen</option><option value="28">alle 4 Wochen</option></select></label>
@@ -595,6 +618,8 @@ header.top{padding:24px 0 4px;display:flex;align-items:center;gap:16px}
 
 <div class="view" data-view="ziele" hidden id="zView" style="display:flex;flex-direction:column;gap:20px"></div>
 
+<div class="view" data-view="geraete" hidden id="invView" style="display:flex;flex-direction:column;gap:20px"></div>
+
 <div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
 </main>
@@ -654,14 +679,14 @@ const F = (t, d) => ({ t, d });
 const MODULES = [
   // ---------- Finanzen ----------
   { id: 'cashflow', group: 'finanzen', title: 'Haushalt & Cashflow', icon: 'trend', status: 'live',
-    summary: 'Einnahmen, Ausgaben, Budgets, Vermögen und Fixkosten.',
-    features: [F('Abo-Erkennung', 'Wiederkehrende Abbuchungen aus N26 automatisch als Vertrag vorschlagen.'), F('Notgroschen-Ampel', 'Zeigt, wie viele Monatsausgaben auf dem Konto liegen (Ziel: 3–6).'), F('Nettovermögen live', 'Depotwerte, Kontostände und Schulden automatisch statt manueller Snapshots.'), F('Monatsrückblick', 'Automatische Zusammenfassung mit Ausreißern und Sparquote.')] },
+    summary: 'Einnahmen, Budget-Treue, Notgroschen, Vermögen und Fixkosten.',
+    features: [F('Abo-Erkennung', 'Wiederkehrende Abbuchungen aus N26 automatisch als Vertrag vorschlagen.'), F('Nettovermögen live', 'Depotwerte, Kontostände und Schulden automatisch statt manueller Snapshots.'), F('Monatsrückblick', 'Automatische Zusammenfassung mit Ausreißern und Sparquote.')] },
   { id: 'aktien', group: 'finanzen', title: 'Aktien & Depot', icon: 'chart', status: 'live',
     summary: 'Trade-Republic-Positionen, Einstandswerte und Dividenden.',
-    features: [F('Live-Kurse', 'Aktueller Depotwert und Performance je Position.'), F('Region & Währung', 'Rebalancing zusätzlich nach Land und Währung.'), F('Freistellungsauftrag', 'Wie viel des Sparerpauschbetrags (1.000 €) schon genutzt ist.')] },
+    features: [F('Live-Kurse', 'Aktueller Depotwert und Performance je Position.'), F('Region & Währung', 'Rebalancing zusätzlich nach Land und Währung.')] },
   { id: 'konten', group: 'finanzen', title: 'Konten (N26)', icon: 'wallet', status: 'blueprint',
     summary: 'Hausbank anbinden: Kontostand und alle Buchungen automatisch kategorisiert.',
-    features: [F('CSV-Import', 'Export in importe/n26 ablegen, Import ohne Duplikate (wie Trade Republic).'), F('Auto-Kategorisierung', 'Regeln nach Empfänger und Verwendungszweck, lernt aus Korrekturen.'), F('Kontostand', 'Verlauf und Prognose bis Monatsende.'), F('Ersetzt manuelle Erfassung', 'Buchungen kommen automatisch, Formular bleibt für Bargeld.')] },
+    features: [F('CSV-Import', 'Export in importe/n26 ablegen, Import ohne Duplikate (wie Trade Republic).'), F('Auto-Kategorisierung', 'Regeln nach Empfänger und Verwendungszweck, lernt aus Korrekturen.'), F('Kontostand', 'Verlauf und Prognose bis Monatsende.'), F('Notgroschen automatisch', 'Stand von Tagesgeld und Unterkonten direkt aus N26 statt Angabe im Monatsabschluss.')] },
   { id: 'versicherungen', group: 'finanzen', title: 'Versicherungen & Verträge', icon: 'shield', status: 'teil',
     summary: 'Alle Policen und Verträge mit Kosten, Fristen und Lücken.',
     features: [F('Kündigen aus dem Dashboard', 'Kündigungsschreiben oder Mail-Entwurf erzeugen, Versand nur nach deinem Okay.'), F('KI-Alternativen', 'KI sucht günstigere oder bessere Tarife (braucht eigenen KI-Zugang).'), F('Fristen-Wächter', 'Hinweis rechtzeitig vor Kündigungsfrist und Beitragserhöhung.'), F('Dokumente am Vertrag', 'Police als PDF in dokumente/versicherungen, verknüpft.'), F('Lückencheck', 'Fehlende Absicherungen wie Berufsunfähigkeit markieren.')] },
@@ -678,9 +703,6 @@ const MODULES = [
   { id: 'koerper', group: 'gesundheit', title: 'Körperwerte', icon: 'pulse', status: 'blueprint',
     summary: 'Gewicht, Schlaf, Ruhepuls und Trends.',
     features: [F('Schnelleingabe', 'Werte in Sekunden vom Handy erfassen.'), F('Trends', 'Gleitender Durchschnitt statt Tagesschwankung.'), F('Import', 'Später aus Apple Health über Export oder Kurzbefehl.')] },
-  { id: 'medikamente', group: 'gesundheit', title: 'Medikamente', icon: 'pill', status: 'blueprint',
-    summary: 'Einnahmeplan und Vorrat.',
-    features: [F('Einnahmeplan', 'Erinnerungen zur richtigen Zeit.'), F('Vorrat', 'Hinweis, bevor etwas ausgeht.')] },
   // ---------- Freizeit ----------
   { id: 'sport', group: 'freizeit', title: 'Gym', icon: 'dumbbell', status: 'live',
     summary: 'Trainingsplan, Gewichtssteigerung und Fortschritt.',
@@ -688,9 +710,6 @@ const MODULES = [
   { id: 'halbmarathon', group: 'freizeit', title: 'Halbmarathon', icon: 'run', status: 'live',
     summary: 'Trainingsplan aus deinen Parametern, Tempobereiche und Tracker bis zum Renntag.',
     features: [F('Strava- oder Apple-Health-Import', 'Gelaufene Einheiten automatisch abhaken statt manuell eintragen.'), F('Plan nachjustieren', 'Nach ausgelassenen Wochen oder einem neuen Testlauf Umfang und Tempo automatisch anpassen.'), F('Schuh-Kilometer', 'Laufleistung je Schuh mit Hinweis ab ca. 700 km.')] },
-  { id: 'habits', group: 'freizeit', title: 'Habit-Tracker', icon: 'check', status: 'blueprint',
-    summary: 'Gewohnheiten mit Serien und Wochenquote.',
-    features: [F('Tägliches Abhaken', 'Ein Tipp pro Gewohnheit, auch vom Sperrbildschirm.'), F('Serien & Heatmap', 'Jahresansicht wie bei GitHub.'), F('Flexible Ziele', 'Täglich, x-mal pro Woche oder an bestimmten Tagen.')] },
   { id: 'reisen', group: 'freizeit', title: 'Reisen', icon: 'plane', status: 'blueprint',
     summary: 'Wunschziele, Planung, Budget und Packlisten.',
     features: [F('Wunschliste & Karte', 'Orte sammeln, bereiste Länder markieren.'), F('Reisebudget', 'Mit Buchungen der Kategorie Reisen verknüpft.'), F('Packlisten', 'Vorlagen je Reiseart, wiederverwendbar.'), F('Pass & Dokumente', 'Ablaufdatum von Reisepass und Ausweis als Hinweis.')] },
@@ -702,22 +721,16 @@ const MODULES = [
     summary: 'Eigene Seite je Kind. Namen legst du in den Einstellungen fest.',
     features: [F('U-Untersuchungen & Impfungen', 'Plan mit Hinweisen, wann der nächste Termin fällig ist.'), F('Wachstum', 'Größe und Gewicht als Kurve.'), F('Kita & Schule', 'Termine, Kontakte, Ferien.'), F('Sparplan', 'Junior-Depot oder Sparkonto mit Verlauf.'), F('Erinnerungen', 'Fotos und Meilensteine.')] },
   // ---------- Haushalt ----------
-  { id: 'putzplan', group: 'haushalt', title: 'Haushaltsplan', icon: 'broom', status: 'blueprint',
-    summary: 'Wiederkehrende Aufgaben fair verteilt.',
-    features: [F('Plan bearbeiten', 'Aufgaben, Intervalle und Zuständigkeiten direkt ändern.'), F('Heute fällig', 'Liste auf dem Dashboard, abhaken mit einem Tipp.'), F('Saisonales', 'Fenster, Keller, Reifenwechsel als Jahresaufgaben.')] },
   { id: 'einkauf', group: 'haushalt', title: 'Einkauf & Essen', icon: 'cart', status: 'teil',
     summary: 'REWE-Basisbestellung im festen Rhythmus, Essensplan und Vorräte.',
     features: [F('Essensplan', 'Vegane Woche mit Proteinziel planen, Zutaten landen auf der Liste.'), F('Zusatzartikel', 'Einmalige Artikel nur für die nächste Bestellung.'), F('Vorräte', 'Was zu Hause ist und was bald abläuft.')] },
-  { id: 'geraete', group: 'haushalt', title: 'Geräte & Garantien', icon: 'tool', status: 'blueprint',
-    summary: 'Kaufbelege, Garantien, Wartung.',
-    features: [F('Inventar', 'Geräte mit Kaufdatum, Preis und Beleg.'), F('Garantie-Hinweis', 'Bevor Garantie oder Rückgaberecht endet.'), F('Hausrat-Nachweis', 'Liste für die Hausratversicherung im Schadensfall.')] },
+  { id: 'geraete', group: 'haushalt', title: 'Geräte & Garantien', icon: 'tool', status: 'live',
+    summary: 'Inventarliste der Wohnung mit Belegen und Garantien, vorbereitet für die Hausratversicherung.',
+    features: [F('Dokumente am Gegenstand', 'Mit dem NAS-Umzug: Rechnung, Garantieschein und Anleitung als Datei direkt am Gerät.'), F('Foto-Inventur', 'Raum für Raum fotografieren, die Fotos gelten im Schadensfall als Nachweis.'), F('Wartung', 'Entkalken, Filter wechseln, Inspektion mit Erinnerung.'), F('Wertentwicklung', 'Zeitwert je Gerät grob schätzen, Neuwert für die Versicherung bleibt.')] },
   // ---------- Persönlich ----------
   { id: 'ziele', group: 'persoenlich', title: 'Ziele', icon: 'target', status: 'live',
     summary: 'Jahresziele mit Fortschrittsbalken, Planung fürs nächste Jahr und Rückblick.',
     features: [F('Mehr automatische Quellen', 'Sparquote, Halbmarathon-Kilometer und Körperwerte als Fortschritt direkt aus den Daten.'), F('Quartals-Check', 'Kurzer Rückblick mit Anpassung.'), F('Zwischenziele', 'Meilensteine je Quartal für große Jahresziele.')] },
-  { id: 'geburtstage', group: 'persoenlich', title: 'Geburtstage & Kontakte', icon: 'cake', status: 'blueprint',
-    summary: 'Wichtige Menschen und Anlässe.',
-    features: [F('Geburtstage', 'Hinweis eine Woche vorher, mit Geschenkideen.'), F('Kontaktpflege', 'Erinnerung, wenn du dich länger nicht gemeldet hast.')] },
   // ---------- Organisation ----------
   { id: 'dokumente', group: 'organisation', title: 'Dokumentensafe', icon: 'folder', status: 'blueprint',
     summary: 'Alle wichtigen Dokumente mit Ablaufdaten, in dokumente/ im Dashboard-Ordner.',
@@ -738,8 +751,6 @@ const api = (() => {
     google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
   return {
     dashboard: (monat) => call('api_financeDashboard', monat),
-    addBuchung: (b) => call('api_addBuchung', b),
-    deleteBuchung: (id, monat) => call('api_deleteBuchung', id, monat),
     importTradeRepublic: () => call('api_importTradeRepublic'),
     bootstrap: () => call('api_bootstrap'),
     hinweise: () => call('api_hinweise'),
@@ -807,50 +818,61 @@ function render() {
     kpi('#00a888', 'rgba(0,168,136,.25)', 'Einnahmen / Monat', eur(p.einnahmenSumme), 'var(--v-aqua)', ein),
     kpi('#e76624', 'rgba(231,102,36,.25)', 'Ausgaben / Monat', eur(p.ausgabenSumme), 'var(--v-orange)', 'Fixkosten ' + eur(p.fixkosten) + ' · ' + bud),
     kpi('var(--v-green)', 'rgba(83,197,86,.22)', 'Überschuss / Monat', eur(p.ueberschuss), 'var(--v-green)', 'Sparquote ' + (p.sparquote * 100).toFixed(1).replace('.', ',') + ' % · ' + eur(p.proTag) + ' pro Tag', p.sparquote),
-    kpi('#9887ef', 'rgba(152,135,239,.28)', 'Ist-Überschuss ' + MONL[+d.monat.slice(5, 7) - 1], eur(d.ist.ueberschuss), 'var(--v-violet)',
-      d.ist.anzahl ? d.ist.anzahl + (d.ist.anzahl === 1 ? ' Buchung' : ' Buchungen') + ' · ' + eur(d.ist.variabel) + ' variabel' : 'Noch keine Buchungen, nur Fixkosten')
+    (() => { const bt = d.budgetTreue || { gesamt: 0 }, last = bt.monate && bt.monate[bt.monate.length - 1];
+      return kpi('#e24d8b', 'rgba(226,77,139,.24)', 'Im Budget', bt.gesamt ? bt.imBudget + ' / ' + bt.gesamt : '–', 'var(--v-violet)',
+        bt.gesamt ? (bt.gesamt === 1 ? 'Monat' : 'Monate') + ' ohne Griff in den Notgroschen' + (last ? ' · ' + esc(last.label) + (last.imBudget ? ' im Budget' : ' ' + eur(last.ueberzug) + ' drüber') : '') : 'Startet mit dem nächsten Monatsabschluss',
+        bt.gesamt ? bt.imBudget / bt.gesamt : null); })()
   ].join('');
 
-  // Formular
-  document.querySelectorAll('.seg').forEach((b) => {
-    const on = b.dataset.typ === state.typ;
-    b.style.cssText = on ? 'background:#338ced;color:#fff' : 'background:transparent;color:var(--mu)';
-    b.setAttribute('aria-pressed', on);
-  });
-  const kats = d.kategorien.filter((k) => k.typ === state.typ);
-  const sel = $('fKat'), cur = sel.value;
-  sel.innerHTML = kats.map((k) => `<option>${esc(k.name)}</option>`).join('');
-  if (kats.some((k) => k.name === cur)) sel.value = cur;
-
-  // Buchungsliste
-  $('liste').innerHTML = d.buchungen.length ? d.buchungen.map((b) => `
-    <div class="bk"><div style="display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0">
-      <span style="font-size:14px;font-weight:500">${esc(b.kategorie)}</span>
-      <span style="font-size:12px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(b.datum).split('-').reverse().join('.'))}${b.notiz ? ' · ' + esc(b.notiz) : ''}</span></div>
-      <span class="mono" style="font-size:14px;font-weight:700;color:${b.typ === 'Ausgabe' ? 'var(--tx)' : 'var(--v-green)'}">${b.typ === 'Ausgabe' ? '−' : '+'}${eur(+b.betrag)}</span>
-      <button type="button" class="x" data-del="${esc(b.id)}" aria-label="Buchung löschen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
-    : `<p style="margin:0;padding:18px 0 0;font-size:14px;color:var(--mu)">Noch keine Buchungen in ${esc(monatTxt(d.monat))}.</p>`;
-
-  // Budgets
-  $('budgetSub').textContent = 'Variable Ausgaben in ' + monatTxt(d.monat);
-  $('budgets').innerHTML = d.budgetStatus.map((g) => {
-    const over = g.soll > 0 ? g.ist > g.soll : g.ist > 0;
-    const pct = g.soll > 0 ? Math.min(100, g.ist / g.soll * 100) : (g.ist > 0 ? 100 : 0);
-    const status = g.soll === 0 ? ['Kein Budget festgelegt', 'var(--mu)'] : over ? ['▲ ' + eur(g.ist - g.soll) + ' über Budget', 'var(--v-red)'] : [eur(g.soll - g.ist) + ' übrig', 'var(--v-green)'];
-    return `<div style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:14px;font-weight:500">${esc(g.kategorie)}</span>
-      <span style="font-size:13px;color:var(--mu)" class="mono"><strong style="color:var(--tx)">${eur(g.ist)}</strong> von ${g.soll ? eur(g.soll) : '–'}</span></div>
-      <svg viewBox="0 0 100 8" preserveAspectRatio="none" style="width:100%;height:8px;display:block" role="img" aria-label="${esc(g.kategorie)}: ${eur(g.ist)} von ${eur(g.soll)}"><rect width="100" height="8" rx="4" fill="var(--line)"/><rect width="${pct.toFixed(1)}" height="8" rx="4" fill="${over && g.soll ? '#eb6263' : '#e24d8b'}"/></svg>
-      <span style="font-size:12px;font-weight:500;color:${status[1]}">${status[0]}</span></div>`;
-  }).join('');
-  $('fixHinweis').textContent = 'Fixkosten von ' + eur(p.fixkosten) + ' sind über deine Verträge eingeplant und zählen automatisch als Ist.';
-
+  renderBudgetTreue(d);
   renderVermoegen(d.vermoegen);
   renderStruktur(d);
   renderDividenden(d.dividenden);
   renderVertraege(d.vertraege);
   renderDepot(d.depot);
   renderDashboard();
+}
+
+function renderBudgetTreue(d) {
+  const bt = d.budgetTreue || { monate: [], gesamt: 0, imBudget: 0, serie: 0, summeUeberzug: 0, proKategorie: {}, notgroschen: null }, p = d.plan;
+  const m = bt.monate || [];
+  $('btSerie').textContent = bt.serie > 1 ? bt.serie + ' Monate in Folge im Budget' : '';
+  const ueber = m.filter((x) => !x.imBudget);
+  $('btStats').innerHTML = bt.gesamt ? [
+    [bt.imBudget + ' von ' + bt.gesamt, 'Monaten im Budget', 'var(--v-green)'],
+    [ueber.length ? String(ueber.length) : '0', ueber.length === 1 ? 'Monat drüber' : 'Monate drüber', ueber.length ? 'var(--v-red)' : 'var(--tx)'],
+    [eur(bt.summeUeberzug).replace(',00', ''), 'aus dem Notgroschen nachgeschossen', 'var(--tx)'],
+    [ueber.length ? eur(bt.summeUeberzug / ueber.length).replace(',00', '') : '–', 'Ø wenn drüber', 'var(--tx)']
+  ].map(([v, t, c]) => `<div class="bt-stat"><b class="mono" style="color:${c}">${v}</b><span>${t}</span></div>`).join('')
+    : '<div class="bt-stat" style="grid-column:1/-1"><span style="font-size:13.5px;color:var(--tx2)">Noch keine Auswertung. Im nächsten Monatsabschluss gibst du an, wie viel noch im N26-Notgroschen liegt. Ist es weniger als zu Monatsbeginn, hast du aus dem Puffer nachgeschossen und warst über Budget.</span></div>';
+  // Balken: rot = Überzug, grüner Haken = im Budget
+  if (m.length) {
+    const max = Math.max(50, ...m.map((x) => x.ueberzug)) * 1.15, w = 640, h = 170, bw = Math.min(44, (w - 20) / m.length - 10);
+    const step = (w - 20) / m.length;
+    $('btChart').innerHTML = `<svg viewBox="0 0 ${w} ${h + 26}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif" role="img" aria-label="Überzug je Monat">
+      <line x1="10" x2="${w - 10}" y1="${h}" y2="${h}" stroke="var(--axis)"/>
+      ${m.map((x, i) => { const cx = 10 + step * i + step / 2, bh = x.ueberzug / max * (h - 24);
+        return x.imBudget ? `<g><circle cx="${cx}" cy="${h - 12}" r="9" fill="rgba(83,197,86,.2)"/><path d="M${cx - 4} ${h - 12}l3 3 5-6" stroke="var(--v-green)" stroke-width="2" fill="none" stroke-linecap="round"/><title>${esc(x.label)}: im Budget</title></g>`
+          : `<g><rect x="${cx - bw / 2}" y="${h - bh}" width="${bw}" height="${Math.max(bh, 2)}" rx="5" fill="#eb6263"><title>${esc(x.label)}: ${eur(x.ueberzug)} über Budget</title></rect><text x="${cx}" y="${h - bh - 6}" text-anchor="middle" font-size="11" fill="var(--tx2)">${Math.round(x.ueberzug)} €</text></g>`;
+      }).join('')}
+      ${m.map((x, i) => `<text x="${10 + step * i + step / 2}" y="${h + 18}" text-anchor="middle" font-size="11" fill="var(--mu)">${MON[+x.monat.slice(5, 7) - 1]}${m.length > 6 && i > 0 && x.monat.slice(5, 7) !== '01' ? '' : ' ' + x.monat.slice(2, 4)}</text>`).join('')}</svg>`;
+  } else $('btChart').innerHTML = '';
+  const kat = Object.keys(bt.proKategorie || {}).filter((k) => bt.proKategorie[k] > 0);
+  $('btKat').innerHTML = kat.length ? `<div class="lbl" style="margin-bottom:6px">Wofür nachgeschossen</div>` + kat.sort((a, b) => bt.proKategorie[b] - bt.proKategorie[a]).map((k) => `<div class="ng-row" style="padding:4px 0"><span>${esc(k)}</span><span class="mono">${eur(bt.proKategorie[k])}</span></div>`).join('') : '';
+
+  // Notgroschen
+  const ng = bt.notgroschen, mon = p.ausgabenSumme || 1;
+  $('ngSub').textContent = ng ? 'Stand Monatsabschluss ' + ng.label : 'Kommt mit dem ersten Monatsabschluss';
+  if (ng) {
+    const deckt = ng.summe / mon, farbe = deckt >= 3 ? 'var(--v-green)' : deckt >= 1.5 ? 'var(--v-amber)' : 'var(--v-red)';
+    $('ngBox').innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="mono" style="font-size:30px;font-weight:700;letter-spacing:-.02em">${eur(ng.summe).replace(',00', '')}</span><span style="font-size:13px;color:${farbe};font-weight:600">reicht ${deckt.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Monate</span></div>
+      <div class="ng-row"><span>N26 Tagesgeld (Puffer)</span><span class="mono">${eur(ng.n26)}</span></div>
+      <div class="ng-row"><span>Trade Republic Guthaben</span><span class="mono">${eur(ng.tr)}</span></div>
+      <div class="fsa-bar" title="Ziel 3 bis 6 Monatsausgaben"><i style="width:${Math.min(100, deckt / 6 * 100).toFixed(1)}%;background:${farbe}"></i></div>
+      <div class="muted" style="font-size:12px">Gemessen an ${eur(mon).replace(',00', '')} Ausgaben pro Monat. Ziel: 3 bis 6 Monate.</div>`;
+  } else $('ngBox').innerHTML = '';
+  $('budgets').innerHTML = `<div class="lbl">Unterkonten pro Monat</div>` + (p.budgets.length ? p.budgets.map((b) => `<div class="ng-row"><span>${esc(b.kategorie)}</span><span class="mono">${eur(b.betrag)}</span></div>`).join('') : '<span class="muted">Keine Budgets hinterlegt.</span>');
+  $('fixHinweis').textContent = 'Die Unterkonten gelten als voll ausgegeben, Fixkosten von ' + eur(p.fixkosten) + ' laufen über deine Verträge. Einzelne Buchungen brauchst du nicht mehr.';
 }
 
 function renderDepot(dp) {
@@ -976,7 +998,7 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien', 'ziele', 'halbmarathon', 'vorsorge'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien', 'ziele', 'halbmarathon', 'vorsorge', 'geraete'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
@@ -988,6 +1010,7 @@ function route() {
   if (v === 'ziele' && typeof loadZiele === 'function') loadZiele();      // Ziele.html ebenso
   if (v === 'halbmarathon' && typeof loadHm === 'function') loadHm();     // Halbmarathon.html ebenso
   if (v === 'vorsorge' && typeof loadVorsorge === 'function') loadVorsorge();   // Vorsorge.html ebenso
+  if (v === 'geraete' && typeof loadInventar === 'function') loadInventar();
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -1287,23 +1310,6 @@ function renderVertraege(v) {
 }
 
 /* ---------- Events ---------- */
-document.querySelectorAll('.seg').forEach((b) => b.addEventListener('click', () => { state.typ = b.dataset.typ; render(); }));
-$('form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = $('fSave'); btn.disabled = true; btn.textContent = 'Speichere …';
-  try {
-    state.data = await api.addBuchung({ datum: $('fDatum').value, typ: state.typ, betrag: $('fBetrag').value, kategorie: $('fKat').value, notiz: $('fNotiz').value });
-    $('fBetrag').value = ''; $('fNotiz').value = ''; render(); toast('Buchung gespeichert');
-    api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
-  } catch (err) { toast('Fehler: ' + (err.message || err)); }
-  btn.disabled = false; btn.textContent = 'Buchung speichern';
-});
-$('liste').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-del]'); if (!b) return;
-  b.disabled = true;
-  try { state.data = await api.deleteBuchung(b.dataset.del, state.data.monat); render(); toast('Buchung gelöscht'); }
-  catch (err) { toast('Fehler: ' + (err.message || err)); b.disabled = false; }
-});
 
 /* ---------- Fixkosten, Abos, Versicherungen bearbeiten ---------- */
 let vt = { edit: null, ort: null, del: false, busy: false };
@@ -1372,44 +1378,107 @@ function loadDepotExtras(force) {
   api.depotExtras().then((d) => { dx.data = d; dx.ziele = null; dx.loading = false; renderDepotExtras(); })
     .catch((err) => { dx.loading = false; toast('Kalender laden fehlgeschlagen: ' + (err.message || err)); });
 }
-function renderDepotExtras() { renderKalender(); renderRebalancing(); }
+function renderDepotExtras() { renderKalender(); renderRebalancing(); renderFreistellung(); }
 
+function calMinOffset(k) {
+  if (!k || !k.erster) return 0;
+  const now = new Date();
+  return Math.min(0, (+k.erster.slice(0, 4) - now.getFullYear()) * 12 + (+k.erster.slice(5, 7) - 1 - now.getMonth()));
+}
 function renderKalender() {
   const k = dx.data && dx.data.kalender; if (!k) return;
   const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + dx.offset, 1);
-  const mKey = ymd(first).slice(0, 7), heute = ymd(now);
+  const mKey = ymd(first).slice(0, 7), heute = ymd(now), aktM = heute.slice(0, 7);
   $('calTitel').textContent = MONL[first.getMonth()] + ' ' + first.getFullYear();
-  $('calPrev').disabled = dx.offset <= 0; $('calNext').disabled = dx.offset >= 12;
+  $('calPrev').disabled = dx.offset <= calMinOffset(k); $('calNext').disabled = dx.offset >= 12;
   const tag = {};
   const add = (d, e) => { if (d && d.slice(0, 7) === mKey) (tag[d] = tag[d] || []).push(e); };
   (k.events || []).forEach((ev) => { add(ev.ex, { typ: 'ex', ev }); add(ev.zahlung, { typ: 'pay', ev }); });
-  const summe = (k.events || []).filter((e) => e.zahlung && e.zahlung.slice(0, 7) === mKey).reduce((s, e) => s + e.betrag, 0);
-  $('calSumme').textContent = eur(summe);
+  (k.erhalten || []).forEach((z) => add(z.datum, { typ: 'got', ev: { name: z.name, betrag: z.netto, z } }));
+  (k.offen || []).forEach((o) => add(o.datum, { typ: o.status === 'fehlt' ? 'miss' : 'wait', ev: { name: o.name, betrag: o.erwartet, geschaetzt: o.geschaetzt, o } }));
+  const inM = (d) => d && d.slice(0, 7) === mKey;
+  const erhalten = (k.erhalten || []).filter((z) => inM(z.datum)).reduce((s, z) => s + z.netto, 0);
+  const erwartet = (k.events || []).filter((e) => inM(e.zahlung)).reduce((s, e) => s + e.betrag, 0)
+    + (k.offen || []).filter((o) => inM(o.datum) && o.status === 'import').reduce((s, o) => s + o.erwartet, 0);
+  const strong = (v, c) => `<strong class="mono" style="color:${c};font-size:16px">${eur(v)}</strong>`;
+  $('calSumBox').innerHTML = mKey < aktM ? 'Erhalten netto ' + strong(erhalten, 'var(--v-green)')
+    : mKey === aktM ? 'Erhalten ' + strong(erhalten, 'var(--v-green)') + ' · erwartet noch ' + strong(erwartet, 'var(--v-violet)')
+    : 'Erwartet netto ' + strong(erwartet, 'var(--v-violet)');
   const lead = (first.getDay() + 6) % 7, days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const ORD = { got: 0, pay: 1, wait: 2, miss: 3, ex: 4 };
+  const TXT = { got: 'Erhalten ', pay: 'Zahlung ', wait: 'Erwartet ', miss: 'Nicht erhalten ', ex: 'Ex-Tag ' };
+  const label = (x) => x.typ === 'ex' ? 'Ex ' + esc(x.ev.name) : esc(eur(x.ev.betrag).replace(/\s?€/, '') + ' ' + x.ev.name);
   let h = WD.map((w) => `<div class="wd" role="columnheader">${w}</div>`).join('');
   for (let i = 0; i < lead; i++) h += '<div class="day out" aria-hidden="true"></div>';
   for (let d = 1; d <= days; d++) {
-    const key = mKey + '-' + String(d).padStart(2, '0'), list = (tag[key] || []).sort((a, b) => a.typ === 'pay' ? -1 : 1);
-    h += `<div class="day${key === heute ? ' today' : ''}" role="gridcell" aria-label="${d}. ${MONL[first.getMonth()]}${list.length ? ': ' + list.map((x) => (x.typ === 'pay' ? 'Zahlung ' : 'Ex-Tag ') + x.ev.name).join(', ') : ''}"><span class="dn">${d}</span>
-      ${list.map((x) => `<span class="ev ${x.typ}${x.ev.geschaetzt ? ' est' : ''}" title="${esc((x.typ === 'pay' ? 'Zahlung ' : 'Ex-Tag ') + x.ev.name + ': ca. ' + eur(x.ev.betrag) + ' netto' + (x.ev.geschaetzt ? ' (geschätzt)' : ''))}">${x.typ === 'pay' ? esc(eur(x.ev.betrag).replace(/\s?€/, '') + ' ' + x.ev.name) : 'Ex ' + esc(x.ev.name)}</span>`).join('')}</div>`;
+    const key = mKey + '-' + String(d).padStart(2, '0'), list = (tag[key] || []).sort((a, b) => ORD[a.typ] - ORD[b.typ]);
+    h += `<div class="day${key === heute ? ' today' : ''}" role="gridcell" aria-label="${d}. ${MONL[first.getMonth()]}${list.length ? ': ' + list.map((x) => TXT[x.typ] + x.ev.name).join(', ') : ''}"><span class="dn">${d}</span>
+      ${list.map((x) => `<span class="ev ${x.typ}${x.ev.geschaetzt && x.typ !== 'got' ? ' est' : ''}" title="${esc(TXT[x.typ] + x.ev.name + ': ' + eur(x.ev.betrag) + ' netto' + (x.ev.geschaetzt ? ' (geschätzt)' : ''))}">${label(x)}</span>`).join('')}</div>`;
   }
   $('calGrid').innerHTML = h;
-  const rows = Object.keys(tag).sort().flatMap((d) => tag[d].map((x) => ({ d, ...x })));
+  const rows = Object.keys(tag).sort().flatMap((d) => tag[d].sort((a, b) => ORD[a.typ] - ORD[b.typ]).map((x) => ({ d, ...x })));
+  const vergleich = (z) => {
+    if (z.erwartet === null || z.erwartet === undefined) return ' · ohne Ankündigung';
+    const diff = Math.round((z.netto - z.erwartet) * 100) / 100;
+    return (z.rueckwirkend ? ' · laut Vorzahlung ' : ' · angekündigt ') + eur(z.erwartet) + (z.erwartetGeschaetzt && !z.rueckwirkend ? ' (geschätzt)' : '') + (Math.abs(diff) < 0.05 ? ' <span style="color:var(--v-green)">✓ passt</span>' : ` <span style="color:${diff > 0 ? 'var(--v-green)' : 'var(--v-amber)'}">${diff > 0 ? '+' : '−'}${eur(Math.abs(diff))}</span>`);
+  };
   $('calList').innerHTML = rows.length ? rows.map((r) => {
     const wd = WD[(new Date(r.d + 'T12:00:00').getDay() + 6) % 7];
-    const sub = r.typ === 'pay' ? 'Zahltag' + (r.ev.ex ? ' · Ex-Tag ' + fmtD(r.ev.ex) : '') : 'Ex-Tag · Zahlung ' + (r.ev.zahlung ? fmtD(r.ev.zahlung) : 'offen');
-    const je = r.ev.jeAktie ? ' · ' + String(r.ev.jeAktie).replace('.', ',') + ' ' + r.ev.waehrung + ' je Aktie' : '';
+    let sub, farbe = 'var(--v-violet)', pre = '';
+    if (r.typ === 'got') { const z = r.ev.z; sub = 'Erhalten' + (z.steuer ? ' · brutto ' + eur(z.brutto) + ', Steuer ' + eur(Math.abs(z.steuer)) : '') + vergleich(z); farbe = 'var(--v-green)'; }
+    else if (r.typ === 'miss') { sub = 'Angekündigt, aber nicht im Trade-Republic-Import' + (r.ev.geschaetzt ? ' · <i>war geschätzt</i>' : ''); farbe = 'var(--v-red)'; }
+    else if (r.typ === 'wait') { sub = 'Zahltag vorbei, noch nicht importiert' + (k.letzterImport ? ' (letzter Import ' + fmtD(k.letzterImport) + ')' : '') + (r.ev.geschaetzt ? ' · <i>geschätzt</i>' : ''); farbe = 'var(--mu)'; }
+    else if (r.typ === 'pay') { sub = 'Zahltag' + (r.ev.ex ? ' · Ex-Tag ' + fmtD(r.ev.ex) : '') + (r.ev.jeAktie ? ' · ' + String(r.ev.jeAktie).replace('.', ',') + ' ' + r.ev.waehrung + ' je Aktie' : '') + (r.ev.geschaetzt ? ' · <i>geschätzt</i>' : ''); }
+    else { sub = 'Ex-Tag · Zahlung ' + (r.ev.zahlung ? fmtD(r.ev.zahlung) : 'offen') + (r.ev.geschaetzt ? ' · <i>geschätzt</i>' : ''); farbe = 'var(--mu)'; pre = '≈ '; }
     return `<div class="evrow"><span class="mono" style="font-size:12px;color:var(--mu)">${wd} ${fmtD(r.d).slice(0, 6)}</span>
-      <span style="min-width:0"><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ev.name)}</span><span style="font-size:11.5px;color:var(--mu)">${sub}${je}${r.ev.geschaetzt ? ' · <i>geschätzt</i>' : ''}</span></span>
-      <span class="mono" style="font-weight:700;${r.typ === 'pay' ? 'color:var(--v-violet)' : 'color:var(--mu);font-weight:500'}">${r.typ === 'pay' ? '' : '≈ '}${eur(r.ev.betrag)}</span></div>`;
-  }).join('') : `<p class="muted" style="margin:0">Keine Ex- oder Zahltage in ${MONL[first.getMonth()]}.</p>`;
+      <span style="min-width:0"><span style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.ev.name)}</span><span style="font-size:11.5px;color:var(--mu)">${sub}</span></span>
+      <span class="mono" style="font-weight:${r.typ === 'ex' ? 500 : 700};color:${farbe}">${pre}${eur(r.ev.betrag)}</span></div>`;
+  }).join('') : `<p class="muted" style="margin:0">Keine Dividenden in ${MONL[first.getMonth()]}.</p>`;
   const w = (state.settings && state.settings.werte) || {};
   $('calModus').value = w.dividenden_hinweise || 'beide'; $('calVorlauf').value = String(w.dividenden_vorlauf_tage || 3); if (!$('calVorlauf').value) $('calVorlauf').value = '3';
   const abruf = k.abruf ? new Date(k.abruf).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : null;
+  const fehler = k.berechtigungFehlt
+    ? ` <span style="color:var(--v-amber)"><strong>Abruf blockiert:</strong> Google hat dem Skript den Zugriff auf externe Seiten noch nicht erlaubt. Einmalig im Apps-Script-Editor die Funktion <span class="mono">berechtigungenFreigeben</span> auswählen, auf „Ausführen“ klicken und die Freigabe bestätigen. Danach hier „Termine aktualisieren“.</span>`
+    : (k.fehler ? ` <span style="color:var(--v-amber)">Letzter Abruf mit Fehlern: ${esc(k.fehler.slice(0, 300))}</span>` : '');
   $('calInfo').innerHTML = (k.hinweis ? esc(k.hinweis) + ' ' : '')
+    + 'Grün sind echte Zahlungen aus deinem Trade-Republic-Import' + (k.letzterImport ? ' (Stand ' + fmtD(k.letzterImport) + ')' : '') + ', jeweils mit dem Betrag, den der Kalender vorher angekündigt hatte. '
     + 'Angekündigte Termine kommen für US-gelistete Aktien von der öffentlichen Nasdaq-Seite (inoffiziell)' + (abruf ? ', zuletzt abgerufen am ' + esc(abruf) : ', noch nicht abgerufen') + '. '
     + 'Alles andere ist aus deinen Zahlungen der letzten 12 Monate hochgerechnet und kursiv markiert. Beträge netto nach Quellensteuer, USD in EUR zum Kurs ' + String(k.fx || '').replace('.', ',') + '.'
-    + (k.fehler ? ` <span style="color:var(--v-amber)">Letzter Abruf mit Fehlern: ${esc(k.fehler)}</span>` : '');
+    + fehler;
+}
+
+function renderFreistellung() {
+  const f = dx.data && dx.data.freistellung;
+  if (!f) { $('fsaSub').textContent = 'Noch kein Trade-Republic-Import.'; $('fsaMain').innerHTML = ''; return; }
+  const a = f.aktuell, q = f.pauschbetrag ? Math.min(1, a.ertraege / f.pauschbetrag) : 0;
+  const farbe = a.ertraege >= f.pauschbetrag ? '#eb6263' : q >= 0.9 ? '#f2a600' : '#00a888';
+  const progQ = f.pauschbetrag ? Math.min(1, f.prognoseJahresende / f.pauschbetrag) : 0;
+  $('fsaSub').textContent = f.jahr + ' · Freistellungsauftrag ' + eur(f.pauschbetrag).replace(',00', '');
+  const zeile = (t, v, c) => `<div class="ng-row"><span>${t}</span><span class="mono" style="${c ? 'color:' + c : ''}">${v}</span></div>`;
+  const lauf = f.laufend12, steuer = Math.max(0, lauf - f.pauschbetrag) * f.steuerSatz;
+  $('fsaMain').innerHTML = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="mono" style="font-size:30px;font-weight:700;letter-spacing:-.02em">${Math.round(q * 100)} %</span><span class="muted">genutzt · ${eur(a.ertraege)} von ${eur(f.pauschbetrag).replace(',00', '')} · noch <strong style="color:var(--tx)">${eur(f.rest)}</strong> frei</span></div>
+    <div class="fsa-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(q * 100)}" aria-label="Freistellungsauftrag genutzt"><i style="width:${(progQ * 100).toFixed(1)}%;background:${farbe};opacity:.3"></i><i style="width:${(q * 100).toFixed(1)}%;background:${farbe}"></i></div>
+    <div class="muted" style="font-size:12px">Heller Teil: Hochrechnung bis 31.12. (${eur(f.prognoseJahresende)}).</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      ${zeile('Dividenden (brutto, vor Quellensteuer)', eur(a.dividenden))}
+      ${zeile('Zinsen auf das Guthaben', eur(a.zinsen))}
+      ${zeile('Realisierte Gewinne', eur(a.gewinne))}
+      ${a.verluste ? zeile('Realisierte Aktienverluste', eur(a.verluste), 'var(--v-red)') : ''}
+      ${a.ueber ? zeile('Über dem Freibetrag (steuerpflichtig)', eur(a.ueber), 'var(--v-red)') : ''}
+    </div>
+    <div class="ma-hint" style="padding:12px 14px;border-radius:12px;background:var(--surf);font-size:13px;line-height:1.55">
+      <strong>Nächste 12 Monate:</strong> Bei gleichen Dividenden und Zinsen wie im letzten Jahr kommst du auf etwa ${eur(lauf)} Erträge.
+      ${lauf <= f.pauschbetrag ? `Dein Freistellungsauftrag reicht${f.pauschbetrag - lauf < 100 ? ', aber knapp' : ''}.` : `Das sind ${eur(lauf - f.pauschbetrag)} über dem Freibetrag, rund ${eur(steuer)} Abgeltungsteuer.${f.pauschbetrag < f.gesamt ? ` Du könntest bei Trade Republic auf ${eur(Math.min(f.gesamt, f.empfehlung || f.gesamt)).replace(',00', '')} erhöhen.` : ''}`}
+    </div>
+    <div class="muted" style="font-size:12px;line-height:1.5">Näherung aus deinen Transaktionen: ETFs und Fonds mit 30 % Teilfreistellung, Aktienverluste nur gegen Aktiengewinne, ohne Vorabpauschale und ohne Kirchensteuer. Verbindlich ist die Jahressteuerbescheinigung von Trade Republic.</div>`;
+  $('fsaGesamt').value = String(f.gesamt >= 2000 ? 2000 : 1000);
+  if (document.activeElement !== $('fsaTr')) $('fsaTr').value = f.pauschbetrag;
+  fsaRestText();
+  $('fsaJahre').innerHTML = f.jahre.length > 1 ? `<div class="lbl" style="margin:4px 0 6px">Vorjahre</div>` + f.jahre.slice().reverse().filter((j) => j.jahr !== f.jahr).map((j) => zeile(j.jahr, eur(j.ertraege) + (j.ueber ? ' <span style="color:var(--v-red);font-size:12px">(+' + eur(j.ueber) + ')</span>' : ''))).join('') : '';
+}
+function fsaRestText() {
+  const g = +$('fsaGesamt').value || 1000, tr = Math.max(0, +$('fsaTr').value || 0);
+  $('fsaRest').textContent = tr > g ? 'Mehr als der Gesamtbetrag geht nicht.' : 'Bleiben ' + eur(g - tr).replace(',00', '') + ' für andere Banken, z. B. die Zinsen auf dem N26-Tagesgeld.';
 }
 
 function rbZiele() {
@@ -1474,7 +1543,15 @@ $('rbSave').addEventListener('click', () => {
   const b = $('rbSave'); b.disabled = true;
   api.depotSaveZiele(liste).then((d) => { dx.data = d; dx.ziele = null; renderRebalancing(); toast('Ziele gespeichert'); }).catch((err) => toast('Fehler: ' + (err.message || err))).finally(() => { b.disabled = false; });
 });
-$('calPrev').addEventListener('click', () => { dx.offset = Math.max(0, dx.offset - 1); renderKalender(); });
+$('fsaGesamt').addEventListener('change', fsaRestText);
+$('fsaTr').addEventListener('input', fsaRestText);
+$('fsaSave').addEventListener('click', () => {
+  const g = +$('fsaGesamt').value || 1000, tr = Math.max(0, Math.min(g, +$('fsaTr').value || 0)), b = $('fsaSave'); b.disabled = true;
+  api.saveEinstellungen({ freistellung_gesamt: g, freistellung_tr: tr }).then((s) => { state.settings = s; return api.depotExtras(); })
+    .then((d) => { const z = dx.ziele; dx.data = d; dx.ziele = z; renderDepotExtras(); toast('Freistellungsauftrag gespeichert'); return api.hinweise(); })
+    .then((h) => { state.hinweise = h; renderHinweise(); }).catch((err) => toast('Fehler: ' + (err.message || err))).finally(() => { b.disabled = false; });
+});
+$('calPrev').addEventListener('click', () => { dx.offset = Math.max(calMinOffset(dx.data && dx.data.kalender), dx.offset - 1); renderKalender(); });
 $('calNext').addEventListener('click', () => { dx.offset = Math.min(12, dx.offset + 1); renderKalender(); });
 $('calRefresh').addEventListener('click', async () => {
   const b = $('calRefresh'); b.disabled = true; b.textContent = 'Rufe Termine ab …';
@@ -1564,7 +1641,6 @@ $('ekRhythmus').addEventListener('change', () => {
 
 /* ---------- Start ---------- */
 buildNav(); renderExtensions(); route(); tick(); setInterval(tick, 15000);
-$('fDatum').value = new Date().toISOString().slice(0, 10);
 try { google.script.url.getLocation((loc) => { if (loc.hash && !location.hash) { history.replaceState(null, '', '#' + loc.hash); route(); } }); } catch (e) {}
 api.bootstrap().then((b) => {
   state.data = b.finanzen; state.hinweise = b.hinweise; state.settings = b.einstellungen; if (b.sport) { sp.data = b.sport; renderSport(); }
@@ -2598,11 +2674,11 @@ textarea.inp{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
  * ===================================================================== */
 const maApi = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
 const MA_STEPS = [
-  { id: 'konten', t: 'Konten' }, { id: 'einnahmen', t: 'Einnahmen' }, { id: 'ausgaben', t: 'Ausgaben' },
+  { id: 'konten', t: 'Konten' }, { id: 'einnahmen', t: 'Einnahmen' }, { id: 'budget', t: 'Budget' },
   { id: 'vertraege', t: 'Fixkosten' }, { id: 'bereiche', t: 'Weitere Bereiche' }, { id: 'abschluss', t: 'Abschluss' }
 ];
 const MA_KONTEN = [
-  ['giro', 'Girokonto (N26)', 'Kontostand heute'], ['tagesgeld', 'Tagesgeld / Sparkonto', ''], ['tr_cash', 'Trade Republic Guthaben', 'Verrechnungskonto'],
+  ['giro', 'Girokonto (N26)', 'Kontostand heute'], ['tagesgeld', 'Notgroschen N26 (Tagesgeld)', 'Stand heute'], ['tr_cash', 'Notgroschen Trade Republic (Guthaben)', 'Verrechnungskonto'],
   ['bargeld', 'Bargeld', ''], ['aktien', 'Depot: Einzelaktien', 'aktueller Wert'], ['etfs', 'Depot: ETFs', 'aktueller Wert'],
   ['krypto', 'Krypto', ''], ['sonstiges', 'Sonstiges Vermögen', 'z. B. Bausparer'], ['schulden', 'Schulden', 'Dispo, Konsumkredite (ohne Immobilien)']
 ];
@@ -2637,7 +2713,7 @@ function maEnsureCards() {
 function maCardHead(s) {
   const lbl = s.vorschlagLabel, fertig = s.verlauf.find((x) => x.monat === s.vorschlag);
   const txt = fertig ? `${esc(lbl)} ist abgeschlossen (am ${esc(fmtDE(fertig.am))}).`
-    : s.faellig ? `${esc(lbl)} steht an. Etwa 5 Minuten: Kontostände, Einnahmen, vergessene Ausgaben, Fixkosten.`
+    : s.faellig ? `${esc(lbl)} steht an. Etwa 5 Minuten: Kontostände, Notgroschen und Budget, Einnahmen, Fixkosten.`
     : `Erscheint am ${esc(fmtDE(s.ab))} in der Glocke. Du kannst ihn auch schon jetzt starten oder einen Vormonat nachholen.`;
   const btn = fertig ? 'Ansehen' : s.entwurf ? 'Fortsetzen' : 'Starten';
   return `<div class="ma-card-row"><span style="width:40px;height:40px;border-radius:12px;background:var(--surf);color:var(--v-blue);display:flex;align-items:center;justify-content:center;flex:none">${svg('check', 20)}</span>
@@ -2679,8 +2755,8 @@ function maPrefill(d) {
     konten: k,
     einnahmen: e ? { ...e.einnahmen, plan: fin.einnahmenSoll, sonder: (e.einnahmen.sonder || []).slice() }
       : { gehalt: fin.einnahmenSoll || '', plan: fin.einnahmenSoll, sonder: [], investiert: d.vorher && d.vorher.investiert ? d.vorher.investiert : '' },
-    nachtraege: e ? (e.nachtraege || []).slice() : [],
-    differenzBuchen: e ? !!e.differenzBuchen : false,
+    budget: e && e.budget ? { start: e.budget.start, einzahlung: e.budget.einzahlung || '', sonder: e.budget.sonder || '', sonderNotiz: e.budget.sonderNotiz || '', aufteilung: { ...(e.budget.aufteilung || {}) } }
+      : { start: d.vorher && d.vorher.konten && d.vorher.konten.tagesgeld !== undefined && d.vorher.konten.tagesgeld !== '' ? d.vorher.konten.tagesgeld : '', einzahlung: '', sonder: '', sonderNotiz: '', aufteilung: {} },
     vertraege: {},
     vertraegeNotiz: e ? e.vertraegeNotiz || '' : '',
     bereiche: e ? { ...e.bereiche, miete: { ...(e.bereiche.miete || {}) } }
@@ -2742,15 +2818,19 @@ function maStep(id) {
       <label class="field" style="margin-top:8px"><span class="lbl">Diesen Monat investiert (Sparplan, Käufe, Tagesgeld-Überweisung)</span>${maNum('einnahmen.investiert', f.einnahmen.investiert)}</label>
       <div class="ma-sub">Brauchen wir für den Kontostands-Abgleich: Geld, das ins Depot ging, ist nicht ausgegeben.</div>`;
   }
-  if (id === 'ausgaben') {
-    const bs = fin.budgetStatus;
-    return `<div class="ma-q">Fehlen Ausgaben?</div>
-      <div class="ma-sub">${fin.ist.anzahl} Buchungen erfasst, variabel ${maEur(fin.ist.variabel)} von ${maEur(fin.variabelSoll)} Budget. Schau kurz in die Banking-App: Bargeld, Kartenzahlungen, PayPal.</div>
-      ${bs.length ? `<div class="ma-sum">${bs.map((b) => `<div><span>${esc(b.kategorie)}</span><b style="color:${b.ist > b.soll && b.soll > 0 ? 'var(--v-red)' : 'var(--tx2)'}">${maEur(b.ist)} / ${maEur(b.soll)}</b></div>`).join('')}</div>` : ''}
-      <div class="ma-q" style="margin-top:8px">Nachtragen</div>
-      <div style="display:flex;flex-direction:column;gap:8px">${f.nachtraege.map((x, i) => `<div class="ma-line3"><select class="inp ma-k" data-ma="nachtraege.${i}.kategorie">${d.kategorien.map((k) => `<option ${k === x.kategorie ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><input class="inp" data-ma="nachtraege.${i}.notiz" value="${esc(x.notiz)}" placeholder="Notiz" maxlength="120">${maNum('nachtraege.' + i + '.betrag', x.betrag)}<button type="button" class="x" data-ma-del="nachtraege.${i}" aria-label="Entfernen">✕</button></div>`).join('')}</div>
-      <button type="button" class="ghost" data-ma-add="nachtrag" style="align-self:flex-start">+ Ausgabe nachtragen</button>
-      <div class="ma-hint">Gebucht wird erst beim Abschließen, mit Datum ${esc(fmtDE(d.buchungsdatum))}. Am Ende zeigt der Kontostands-Abgleich, ob noch etwas fehlt.</div>`;
+  if (id === 'budget') {
+    const b = f.budget, r = maBudget(), bud = fin.budgets || [];
+    return `<div class="ma-q">Hat das Budget gereicht?</div>
+      <div class="ma-sub">Deine Unterkonten: ${bud.map((x) => esc(x.kategorie) + ' ' + maEur(x.betrag)).join(', ') || 'keine Budgets hinterlegt'}. Was darüber hinaus ging, hast du aus dem N26-Notgroschen bezahlt. Darum zählt hier nur, wie sich der Notgroschen verändert hat.</div>
+      <div class="ma-grid">
+        <label class="field"><span class="lbl">N26-Notgroschen zu Monatsbeginn</span>${maNum('budget.start', b.start, 'Stand am 1.')}</label>
+        <div class="field"><span class="lbl">N26-Notgroschen jetzt</span><div class="inp" style="display:flex;align-items:center;justify-content:flex-end;background:transparent">${f.konten.tagesgeld === '' ? '<span class="muted">im Schritt Konten</span>' : esc(maEur(maN(f.konten.tagesgeld)))}</div></div>
+        <label class="field"><span class="lbl">Bewusst eingezahlt (+ Zinsen)</span>${maNum('budget.einzahlung', b.einzahlung)}</label>
+        <label class="field"><span class="lbl">Außerplanmäßig entnommen</span>${maNum('budget.sonder', b.sonder)}</label>
+      </div>
+      <input class="inp" data-ma="budget.sonderNotiz" value="${esc(b.sonderNotiz)}" placeholder="Wofür außerplanmäßig? z. B. Reparatur, Urlaub (zählt als Ausgabe, aber nicht als über Budget)" maxlength="120">
+      <div class="ma-hint" id="maBudgetErg">${maBudgetText(r)}</div>
+      <div id="maBudgetAuf">${maBudgetAufteilung(r)}</div>`;
   }
   if (id === 'vertraege') {
     const gr = {}; d.vertraege.forEach((v) => (gr[v.gruppe] = gr[v.gruppe] || []).push(v));
@@ -2776,14 +2856,10 @@ function maStep(id) {
       ${chk('belege', 'Belege des Monats abgelegt', 'Rechnungen, Spendenquittungen, Handwerker in dokumente/steuer.')}`;
   }
   // Abschluss
-  const r = f.rueckblick, a = maAbgleich(), sum = maZusammenfassung();
+  const r = f.rueckblick, sum = maZusammenfassung();
   return `<div class="ma-q">Zusammenfassung ${esc(d.label)}</div>
     <div class="ma-sum">${sum.map(([t, v, c]) => `<div class="${c || ''}"><span>${t}</span><b>${v}</b></div>`).join('')}</div>
-    ${a ? `<div class="ma-hint"><strong>Kontostands-Abgleich.</strong> Liquide Mittel ${maSign(a.deltaLiquide)} seit ${esc(monatTxt(d.vorher.monat))}${a.investiert ? ', plus ' + maEur(a.investiert) + ' investiert' : ''}: tatsächlich ${maSign(a.tatsaechlich)} übrig. Laut Buchungen ${maSign(a.gebucht)}.
-      ${Math.abs(a.diff) < 25 ? ' Passt.' : a.diff < 0 ? ` Es fehlen etwa <strong>${maEur(-a.diff)}</strong> an Ausgaben.` : ` Du hast ${maEur(a.diff)} mehr als gebucht (z. B. Rückerstattung oder Miete, die nicht im Plan steht).`}
-      <span class="ma-sub" style="display:block;margin-top:4px">Grobe Schätzung: setzt voraus, dass alle Fixkosten wie geplant abgebucht wurden.</span></div>
-      ${a.diff <= -25 ? `<label class="ma-chk"><input type="checkbox" id="maDiffChk" ${f.differenzBuchen ? 'checked' : ''}><span>Differenz von ${maEur(-a.diff)} als „nicht zugeordnete Ausgaben“ buchen<span class="ma-sub" style="display:block">Alternativ zurück zu Ausgaben und einzeln nachtragen.</span></span></label>` : ''}`
-      : '<div class="ma-hint">Der Kontostands-Abgleich startet ab dem zweiten Abschluss, wenn ein Vormonat zum Vergleich da ist.</div>'}
+    ${(() => { const r = maBudget(); return r ? `<div class="ma-hint">${maBudgetText(r)}</div>` : ''; })()}
     <div class="ma-q" style="margin-top:8px">Wie zufrieden bist du mit dem Monat (finanziell)?</div>
     <div class="ma-stars" role="group" aria-label="Zufriedenheit 1 bis 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-ma-star="${n}" aria-pressed="${r.zufriedenheit === n}">${n}</button>`).join('')}</div>
     <div class="ma-grid"><label class="field"><span class="lbl">Was lief gut?</span><textarea class="inp" data-ma="rueckblick.gut" maxlength="500">${esc(r.gut)}</textarea></label>
@@ -2791,7 +2867,7 @@ function maStep(id) {
     <div class="ma-q" style="margin-top:8px">Ausblick</div>
     ${d.vorher && d.vorher.ausblick && (d.vorher.ausblick.notiz || d.vorher.ausblick.betrag) ? `<div class="ma-sub">Letzten Monat geplant: ${esc(d.vorher.ausblick.notiz)}${d.vorher.ausblick.betrag ? ' (' + maEur(d.vorher.ausblick.betrag) + ')' : ''}</div>` : ''}
     <div class="ma-line" style="grid-template-columns:minmax(0,1fr) 130px"><input class="inp" data-ma="ausblick.notiz" value="${esc(f.ausblick.notiz)}" placeholder="Größere Ausgaben nächsten Monat? z. B. Urlaub, Kfz-Versicherung" maxlength="300">${maNum('ausblick.betrag', f.ausblick.betrag)}</div>
-    <div class="ma-hint">Beim Abschließen werden der Vermögensstand gespeichert (Chart und „Road to 100k“), Nachträge und Abweichungen gebucht${Object.keys(f.vertraege).length ? ', ' + Object.keys(f.vertraege).length + ' Fixkosten angepasst' : ''}${maN(f.bereiche.gewicht) ? ' und dein Körpergewicht übernommen' : ''}.</div>`;
+    <div class="ma-hint">Beim Abschließen werden der Vermögensstand gespeichert (Chart und „Road to 100k“), das Budget-Ergebnis und Abweichungen gebucht${Object.keys(f.vertraege).length ? ', ' + Object.keys(f.vertraege).length + ' Fixkosten angepasst' : ''}${maN(f.bereiche.gewicht) ? ' und dein Körpergewicht übernommen' : ''}.</div>`;
 }
 
 /* ---------- Rechnungen für die Vorschau ---------- */
@@ -2811,34 +2887,59 @@ function maEinnEffekt(f) {
   const e = f.einnahmen;
   return (e.gehalt !== '' && e.gehalt !== undefined && e.plan ? maN(e.gehalt) - maN(e.plan) : 0) + (e.sonder || []).reduce((s, y) => s + maN(y.betrag), 0);
 }
+// Budget-Check: Was der N26-Notgroschen weniger hat (bereinigt um Einzahlungen und außerplanmäßige Entnahmen), war über Budget.
+function maBudget(f) {
+  f = f || ma.f; if (!f || !f.budget) return null;
+  const b = f.budget, ende = f.konten ? f.konten.tagesgeld : '';
+  if (b.start === '' || b.start === null || b.start === undefined || ende === '' || ende === null || ende === undefined) return null;
+  const start = maN(b.start), jetzt = maN(ende), einz = maN(b.einzahlung), sonder = maN(b.sonder);
+  const ueberzug = Math.max(0, Math.round((start + einz - sonder - jetzt) * 100) / 100);
+  return { start, jetzt, einz, sonder, ueberzug, imBudget: ueberzug < 1 };
+}
+function maBudgetText(r) {
+  if (!r) return 'Trag den N26-Notgroschen zu Monatsbeginn ein und im Schritt Konten den Stand heute, dann siehst du hier, ob du im Budget warst.';
+  return `N26-Notgroschen ${maEur(r.start)} → ${maEur(r.jetzt)}${r.einz ? ', ' + maEur(r.einz) + ' eingezahlt' : ''}${r.sonder ? ', ' + maEur(r.sonder) + ' außerplanmäßig' : ''}. `
+    + (r.imBudget ? '<strong style="color:var(--v-green)">Im Budget.</strong> Die Unterkonten haben gereicht.' : `<strong style="color:var(--v-red)">${maEur(r.ueberzug)} über Budget</strong>, aus dem Notgroschen nachgeschossen.`);
+}
+function maBudgetAufteilung(r) {
+  if (!r || r.imBudget) return '';
+  const bud = ma.data.finanzen.budgets || [], a = ma.f.budget.aufteilung;
+  return `<div class="ma-q" style="margin-top:4px">Wofür hat es nicht gereicht? <span class="ma-sub" style="font-weight:400">(optional)</span></div>
+    <div class="ma-grid">${bud.map((x) => `<label class="field"><span class="lbl">${esc(x.kategorie)}</span>${maNum('budget.aufteilung.' + x.kategorie, a[x.kategorie] === undefined ? '' : a[x.kategorie])}</label>`).join('')}</div>
+    <div class="ma-sub" id="maBudgetRest">${maBudgetRest(r)}</div>`;
+}
+function maBudgetRest(r) {
+  const a = ma.f.budget.aufteilung, zu = Object.keys(a).reduce((s, k) => s + maN(a[k]), 0), rest = Math.round((r.ueberzug - zu) * 100) / 100;
+  return Math.abs(rest) < 0.01 ? 'Vollständig zugeordnet.' : rest > 0 ? maEur(rest) + ' ohne Zuordnung.' : 'Zugeordnet ist mehr als der Überzug, es zählen höchstens ' + maEur(r.ueberzug) + '.';
+}
+// Wirkung der Fragebogen-Buchungen auf den Monatsüberschuss
 function maEffekt(f) {
   if (!f || !f.einnahmen) return 0;
-  return maEinnEffekt(f) - (f.nachtraege || []).reduce((s, y) => s + maN(y.betrag), 0) - maN((f.bereiche || {}).immoKosten);
+  const b = maBudget(f);
+  return maEinnEffekt(f) - (b ? b.ueberzug : 0) - maN((f.budget || {}).sonder) - maN((f.bereiche || {}).immoKosten);
+}
+// Alte Abschlüsse (vor dem Budget-System) hatten Nachträge und eine Differenzbuchung
+function maAltEffekt(alt) {
+  if (!alt) return 0;
+  if (alt.budget) return maEinnEffekt(alt) - (alt.budget.erfasst ? maN(alt.budget.ueberzug) : 0) - maN(alt.budget.sonder) - maN((alt.bereiche || {}).immoKosten);
+  return maEinnEffekt(alt) - (alt.nachtraege || []).reduce((s, y) => s + maN(y.betrag), 0) - maN((alt.bereiche || {}).immoKosten) - maN(alt.differenzBuchen);
 }
 const maAlt = () => ma.data.eintrag && ma.data.eintrag.status === 'abgeschlossen' ? ma.data.eintrag.daten : null;
-function maDiffBetrag() { const a = maAbgleich(); return ma.f.differenzBuchen && a && a.diff <= -25 ? Math.round(-a.diff * 100) / 100 : 0; }
 function maVtDelta() {
   return ma.data.vertraege.reduce((s, v) => s + (ma.f.vertraege[v.id] !== undefined ? maN(ma.f.vertraege[v.id]) - v.monatlich : 0), 0);
 }
-function maGebucht(mitDiff) {
-  const alt = maAlt();
-  return ma.data.finanzen.ist.ueberschuss - (alt ? maEffekt(alt) - maN(alt.differenzBuchen) : 0) + maEffekt(ma.f) - maVtDelta() - (mitDiff ? maDiffBetrag() : 0);
-}
-function maAbgleich() {
-  const v = ma.data.vorher; if (!v) return null;
-  const k = ma.f.konten, liq = ['giro', 'tagesgeld', 'tr_cash', 'bargeld'].reduce((s, x) => s + maN(k[x]), 0);
-  if (!liq) return null;
-  const deltaLiquide = liq - v.liquide, investiert = maN(ma.f.einnahmen.investiert), tatsaechlich = deltaLiquide + investiert, gebucht = maGebucht(false);
-  return { deltaLiquide, investiert, tatsaechlich, gebucht, diff: tatsaechlich - gebucht };
+function maGebucht() {
+  return ma.data.finanzen.ist.ueberschuss - maAltEffekt(maAlt()) + maEffekt(ma.f) - maVtDelta();
 }
 function maZusammenfassung() {
   const d = ma.data, fin = d.finanzen, f = ma.f, k = f.konten;
   const ges = MA_KONTEN.filter(([x]) => x !== 'schulden').reduce((s, [x]) => s + maN(k[x]), 0);
   const alt = maAlt(), einn = fin.einnahmenSoll + (fin.ist.einnahmenExtra || 0) - (alt ? maEinnEffekt(alt) : 0) + maEinnEffekt(f);
-  const ueb = maGebucht(true), aus = einn - ueb;
+  const ueb = maGebucht(), aus = einn - ueb, b = maBudget();
   return [
     ['Vermögen', maEur(ges) + (d.vorher ? ' <span class="muted">(' + maSign(ges - d.vorher.gesamt) + ')</span>' : '')],
-    ['Einnahmen', maEur(einn)], ['Ausgaben (fix + variabel)', maEur(aus)],
+    ['Einnahmen', maEur(einn)], ['Ausgaben (fix + Budget' + (b && b.ueberzug ? ' + Überzug' : '') + ')', maEur(aus)],
+    ['Budget', b ? (b.imBudget ? '<span style="color:var(--v-green)">im Budget</span>' : `<span style="color:var(--v-red)">${maEur(b.ueberzug)} drüber</span>`) : '<span class="muted">nicht erfasst</span>'],
     ['Überschuss', `<span style="color:${ueb >= 0 ? 'var(--v-green)' : 'var(--v-red)'}">${maEur(ueb)}</span>`],
     ['Sparquote', einn ? (ueb / einn * 100).toFixed(1).replace('.', ',') + ' %' : '–', 'tot']
   ];
@@ -2857,8 +2958,8 @@ function maPayload(status) {
   return {
     monat: ma.monat, status, konten,
     einnahmen: { gehalt: num(f.einnahmen.gehalt), plan: ma.data.finanzen.einnahmenSoll, sonder: liste(f.einnahmen.sonder), investiert: maN(f.einnahmen.investiert) },
-    nachtraege: liste(f.nachtraege),
-    differenzBuchen: maDiffBetrag(),
+    budget: { start: num(f.budget.start), einzahlung: maN(f.budget.einzahlung), sonder: maN(f.budget.sonder), sonderNotiz: f.budget.sonderNotiz,
+      aufteilung: Object.fromEntries(Object.keys(f.budget.aufteilung).map((k) => [k, maN(f.budget.aufteilung[k])]).filter(([, v]) => v > 0)) },
     vertraege: ma.data.vertraege.filter((v) => f.vertraege[v.id] !== undefined && Math.abs(maN(f.vertraege[v.id]) - v.monatlich) >= 0.01)
       .map((v) => ({ id: v.id, name: v.name, betrag_monatlich: maN(f.vertraege[v.id]) })),
     vertraegeNotiz: f.vertraegeNotiz,
@@ -2896,7 +2997,6 @@ $('maModal').addEventListener('click', (ev) => {
   else if (t.id === 'maSave') maSpeichern('abgeschlossen');
   else if (t.dataset.maStep) maGo(+t.dataset.maStep);
   else if (t.dataset.maAdd === 'sonder') { ma.f.einnahmen.sonder.push({ notiz: '', betrag: '' }); maRender(); }
-  else if (t.dataset.maAdd === 'nachtrag') { ma.f.nachtraege.push({ kategorie: ma.data.kategorien[0] || 'Sonstiges', notiz: '', betrag: '' }); maRender(); }
   else if (t.dataset.maDel) { const p = t.dataset.maDel.split('.'), i = +p.pop(); let o = ma.f; p.forEach((k) => { o = o[k]; }); o.splice(i, 1); maRender(); }
   else if (t.dataset.maStar) { ma.f.rueckblick.zufriedenheit = +t.dataset.maStar; maRender(); }
 });
@@ -2906,6 +3006,11 @@ $('maModal').addEventListener('input', (ev) => {
     maSet(t.dataset.ma, t.value);
     if (t.dataset.ma.startsWith('konten.') && $('maKontoSum')) $('maKontoSum').innerHTML = maKontoSum();
     if (t.dataset.ma === 'einnahmen.gehalt' && $('maGehaltDiff')) $('maGehaltDiff').textContent = maGehaltDiff();
+    if (t.dataset.ma.startsWith('budget.') && $('maBudgetErg')) {
+      const r = maBudget(); $('maBudgetErg').innerHTML = maBudgetText(r);
+      if (!t.dataset.ma.startsWith('budget.aufteilung.')) $('maBudgetAuf').innerHTML = maBudgetAufteilung(r);
+      else if ($('maBudgetRest')) $('maBudgetRest').textContent = maBudgetRest(r);
+    }
   } else if (t.dataset.maVt) {
     const v = ma.data.vertraege.find((x) => x.id === t.dataset.maVt);
     if (Math.abs(maN(t.value) - v.monatlich) < 0.01 || t.value === '') delete ma.f.vertraege[v.id]; else ma.f.vertraege[v.id] = t.value;
@@ -2917,7 +3022,6 @@ $('maModal').addEventListener('change', (ev) => {
   if (t.id === 'maMonat') { if (!ma.busy) maOpen(t.value); }
   else if (t.dataset.maChk) maSet(t.dataset.maChk, t.checked);
   else if (t.dataset.maMiete) ma.f.bereiche.miete[t.dataset.maMiete] = t.checked;
-  else if (t.id === 'maDiffChk') { ma.f.differenzBuchen = t.checked; maRender(); }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('maModal').hidden) maClose(); });
 
@@ -3375,5 +3479,168 @@ document.addEventListener('change', (e) => {
 if ((location.hash || '').slice(1) === 'vorsorge' && typeof route === 'function') route();
 </script>
 <!-- ===== Ende Vorsorge ===== -->
+<!-- ===== Abschnitt: Inventar (Geräte & Garantien) ===== -->
+<script>
+/* =====================================================================
+ * Geräte & Garantien: Inventarliste der Wohnung für die Hausratversicherung
+ * ===================================================================== */
+const invApi = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+let inv = { data: null, loading: false, edit: null, raum: '', suche: '', busy: false, del: null };
+
+function loadInventar(force) {
+  if (inv.data && !force) return renderInventar();
+  if (inv.loading) return; inv.loading = true;
+  if (!inv.data) $('invView').innerHTML = '<h2 class="sec">Haushalt · Geräte & Garantien</h2><p class="muted">Lade Inventar …</p>';
+  invApi('api_inventar').then((d) => { inv.data = d; inv.loading = false; renderInventar(); })
+    .catch((err) => { inv.loading = false; toast('Inventar laden fehlgeschlagen: ' + (err.message || err)); });
+}
+async function invCall(p, msg) {
+  if (inv.busy) return; inv.busy = true;
+  try { inv.data = await p; inv.edit = null; inv.del = null; renderInventar(); if (msg) toast(msg); api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); }); }
+  catch (err) { toast('Fehler: ' + (err.message || err)); }
+  finally { inv.busy = false; }
+}
+const invGarantie = (x) => x.garantieTage === null ? '' : x.garantieTage < 0 ? 'Garantie abgelaufen' : 'Garantie bis ' + fmtD(x.garantie_bis) + (x.garantieTage <= 30 ? ' (' + x.garantieTage + ' Tage)' : '');
+
+function renderInventar() {
+  const d = inv.data, view = $('invView'); if (!d) return;
+  const s = d.summen, h = d.hausrat, mod = MODULES.find((m) => m.id === 'geraete');
+  const naechste = d.liste.filter((x) => x.garantieTage !== null && x.garantieTage >= 0).sort((a, b) => a.garantieTage - b.garantieTage)[0];
+  const deck = h.versicherungssumme ? s.neuwert / h.versicherungssumme : null;
+  const kpis = [
+    kpi('#e76624', 'rgba(231,102,36,.25)', 'Neuwert Inventar', eur(s.neuwert).replace(',00', ''), 'var(--v-orange)', s.anzahl + (s.anzahl === 1 ? ' Gegenstand' : ' Gegenstände') + (s.kaufpreis ? ' · Kaufpreise ' + eur(s.kaufpreis).replace(',00', '') : '')),
+    kpi('#338ced', 'rgba(51,140,237,.25)', 'Hausrat gedeckt', deck === null ? '–' : Math.round(deck * 100) + ' %', deck !== null && deck > 1 ? 'var(--v-red)' : 'var(--v-blue)',
+      h.versicherungssumme ? 'Inventar gegen Versicherungssumme ' + eur(h.versicherungssumme).replace(',00', '') : 'Versicherungssumme rechts eintragen', deck === null ? null : Math.min(1, deck)),
+    kpi('#00a888', 'rgba(0,168,136,.25)', 'Garantie aktiv', String(s.garantieAktiv), 'var(--v-aqua)', naechste ? 'Nächste endet: ' + esc(naechste.name) + ' am ' + fmtD(naechste.garantie_bis) : 'Keine laufenden Garantien'),
+    kpi('#f2a600', 'rgba(242,166,0,.22)', 'Ohne Beleg', String(s.ohneBeleg), s.ohneBeleg ? 'var(--v-amber)' : 'var(--v-green)', 'Gegenstände ab 300 € ohne Kaufbeleg')
+  ].join('');
+  view.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="sec" style="flex:1;margin:0">Haushalt · Geräte & Garantien</h2><button type="button" class="btn" data-inv-neu style="padding:0 20px;height:44px">+ Gegenstand</button></div>
+    <section class="kpis">${kpis}</section>
+    <section class="row">
+      <div class="card" style="--glow:rgba(231,102,36,.16);flex:999 1 560px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2 class="ct">Inventarliste</h2><div class="muted" style="margin-top:4px">Neuwert = was es heute kosten würde, das Gleiche neu zu kaufen. Danach zahlt die Hausratversicherung.</div></div>
+          <button type="button" class="ghost" data-inv-copy>Liste kopieren</button></div>
+        <div id="invForm">${inv.edit ? invFormHtml(inv.edit) : ''}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <select class="inp" id="invRaum" style="width:auto;min-width:180px" aria-label="Raum filtern"><option value="">Alle Räume</option>${d.raeume.map((r) => `<option ${r === inv.raum ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+          <input class="inp" id="invSuche" type="search" placeholder="Suchen: Name, Hersteller, Seriennummer …" value="${esc(inv.suche)}" style="flex:1 1 200px" aria-label="Inventar durchsuchen">
+        </div>
+        <div id="invListe">${invListeHtml()}</div>
+      </div>
+      <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:16px">
+        <div class="card" style="--glow:rgba(51,140,237,.18);display:flex;flex-direction:column;gap:14px">${invHausratHtml()}</div>
+        <div class="card" style="--glow:rgba(0,168,136,.14);display:flex;flex-direction:column;gap:10px">${invRaeumeHtml()}</div>
+      </div>
+    </section>
+    ${mod ? `<div><h2 class="sec" style="margin-bottom:12px">Geplante Erweiterungen</h2>${featureCards(mod)}</div>` : ''}`;
+}
+
+function invGefiltert() {
+  const q = inv.suche.trim().toLowerCase();
+  return inv.data.liste.filter((x) => (!inv.raum || x.raum === inv.raum) && (!q || [x.name, x.hersteller, x.modell, x.seriennummer, x.haendler, x.notiz, x.kategorie].join(' ').toLowerCase().includes(q)));
+}
+function invListeHtml() {
+  const d = inv.data, liste = invGefiltert();
+  if (!d.liste.length) return `<div style="padding:16px;border-radius:12px;background:var(--surf);font-size:14px;line-height:1.6"><strong>Noch leer.</strong> <span class="muted">Am schnellsten geht es Raum für Raum: zuerst die teuren Dinge (Fernseher, Laptop, Sofa, Waschmaschine, Fahrrad, Schmuck), dann den Rest grob. Rechnungen findest du oft im Mail-Postfach oder im Amazon-Konto.</span></div>`;
+  if (!liste.length) return '<p class="muted" style="margin:0">Nichts gefunden.</p>';
+  const gr = {}; liste.forEach((x) => (gr[x.raum] = gr[x.raum] || []).push(x));
+  return Object.keys(gr).sort((a, b) => d.raeume.indexOf(a) - d.raeume.indexOf(b)).map((r) => `<div style="margin-top:6px"><div class="lbl" style="display:flex;justify-content:space-between"><span>${esc(r)}</span><span class="mono">${eur(gr[r].reduce((s, x) => s + x.wert, 0)).replace(',00', '')}</span></div>
+    ${gr[r].map((x) => `<div class="inv-row">
+      <span style="min-width:0"><span style="display:block;font-weight:600">${esc(x.name)}</span>
+        <span style="display:block;font-size:12px;color:var(--mu);line-height:1.5">${[x.kategorie, [x.hersteller, x.modell].filter(Boolean).join(' '), x.kaufdatum ? 'gekauft ' + fmtD(x.kaufdatum) : '', invGarantie(x)].filter(Boolean).map(esc).join(' · ')}</span>
+        <span class="inv-docs" style="margin-top:4px">${[['beleg', 'Beleg'], ['garantieschein', 'Garantie'], ['foto', 'Foto']].map(([k, t]) => `<span class="${x[k] ? 'ok' : ''}">${x[k] ? '✓' : '–'} ${t}</span>`).join('')}${x.ablage ? `<span>${esc(x.ablage)}</span>` : ''}</span></span>
+      <span class="mono" style="font-weight:700;text-align:right">${eur(x.wert).replace(',00', '')}${x.neuwert && x.kaufpreis && x.neuwert !== x.kaufpreis ? `<span style="display:block;font-size:11px;font-weight:500;color:var(--mu)">Kauf ${eur(x.kaufpreis).replace(',00', '')}</span>` : ''}</span>
+      <button type="button" class="ghost" data-inv-edit="${esc(x.id)}" style="height:36px;padding:0 12px">Bearbeiten</button></div>`).join('')}</div>`).join('');
+}
+function invHausratHtml() {
+  const d = inv.data, h = d.hausrat, s = d.summen, w = (state.settings && state.settings.werte) || {};
+  const bar = (q, c) => `<div class="fsa-bar"><i style="width:${Math.min(100, q * 100).toFixed(1)}%;background:${c}"></i></div>`;
+  const deck = h.versicherungssumme ? s.neuwert / h.versicherungssumme : null;
+  return `<h2 class="ct">Hausratversicherung</h2>
+    <div class="inv-grid">
+      <label class="field"><span class="lbl">Versicherungssumme (€)</span><input class="inp" type="number" min="0" step="1000" id="invVs" value="${esc(w.hausrat_versicherungssumme || '')}" inputmode="numeric"></label>
+      <label class="field"><span class="lbl">Wohnfläche (m²)</span><input class="inp" type="number" min="0" step="1" id="invQm" value="${esc(w.hausrat_wohnflaeche || '')}" inputmode="numeric"></label>
+    </div>
+    <button type="button" class="ghost" data-inv-hausrat>Speichern</button>
+    ${deck !== null ? `<div class="ng-row"><span>Inventar erfasst</span><span class="mono">${eur(s.neuwert).replace(',00', '')} von ${eur(h.versicherungssumme).replace(',00', '')}</span></div>${bar(deck, deck > 1 ? '#eb6263' : '#338ced')}
+      <div class="muted" style="font-size:12.5px;line-height:1.5">${deck > 1 ? '<strong style="color:var(--v-red)">Mehr Hausrat als versichert.</strong> Im Schadensfall zahlt die Versicherung dann anteilig weniger (Unterversicherung). Summe erhöhen oder Unterversicherungsverzicht prüfen.' : 'Die Liste ist erst vollständig, wenn wirklich alles drin ist. Kleinkram (Kleidung, Geschirr, Bücher) gern als Sammelposten je Raum.'}</div>` : ''}
+    ${h.richtwert ? `<div class="ng-row"><span>Richtwert ${h.richtwertQm} €/m²</span><span class="mono">${eur(h.richtwert).replace(',00', '')}</span></div>
+      <div class="muted" style="font-size:12.5px;line-height:1.5">Viele Versicherer verzichten auf den Einwand der Unterversicherung, wenn die Summe mindestens ${h.richtwertQm} € je m² beträgt.${h.versicherungssumme ? (h.versicherungssumme >= h.richtwert ? ' Deine Summe liegt darüber.' : ' <span style="color:var(--v-amber)">Deine Summe liegt darunter.</span>') : ''}</div>` : ''}
+    ${s.wertsachen ? `<div class="ng-row"><span>Wertsachen (Schmuck, Uhren, Kunst)</span><span class="mono">${eur(s.wertsachen).replace(',00', '')}</span></div>${h.wertsachenGrenze ? `<div class="muted" style="font-size:12.5px">Oft nur bis ca. 20 % der Summe versichert (${eur(h.wertsachenGrenze).replace(',00', '')}), außerhalb eines Tresors weniger.</div>` : ''}` : ''}
+    ${s.fahrrad ? `<div class="ng-row"><span>Fahrräder</span><span class="mono">${eur(s.fahrrad).replace(',00', '')}</span></div><div class="muted" style="font-size:12.5px">Diebstahl unterwegs ist nur mit Fahrradklausel versichert. Rahmennummer als Seriennummer eintragen.</div>` : ''}`;
+}
+function invRaeumeHtml() {
+  const s = inv.data.summen, r = Object.keys(s.proRaum).sort((a, b) => s.proRaum[b] - s.proRaum[a]), max = Math.max(1, ...r.map((k) => s.proRaum[k]));
+  return `<h2 class="ct">Nach Raum</h2>` + (r.length ? r.map((k) => `<div style="display:flex;flex-direction:column;gap:4px"><div class="ng-row" style="font-size:13px"><span>${esc(k)}</span><span class="mono">${eur(s.proRaum[k]).replace(',00', '')}</span></div><div class="fsa-bar" style="height:6px"><i style="width:${(s.proRaum[k] / max * 100).toFixed(1)}%;background:#e76624"></i></div></div>`).join('') : '<span class="muted">Noch nichts erfasst.</span>');
+}
+function invFormHtml(x) {
+  const d = inv.data, f = (label, name, val, opt = {}) => `<label class="field"${opt.wide ? ' style="grid-column:1/-1"' : ''}><span class="lbl">${label}</span><input class="inp" name="${name}" value="${esc(val ?? '')}" ${opt.type ? 'type="' + opt.type + '"' : ''} ${opt.ph ? 'placeholder="' + esc(opt.ph) + '"' : ''} ${opt.attr || ''}></label>`;
+  const sel = (label, name, list, val) => `<label class="field"><span class="lbl">${label}</span><select class="inp" name="${name}">${list.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const chk = (name, t) => `<label class="ma-chk" style="padding:6px 0"><input type="checkbox" name="${name}" ${x[name] ? 'checked' : ''}><span>${t}</span></label>`;
+  return `<form id="invFormEl" style="padding:16px;border-radius:14px;background:var(--surf);display:flex;flex-direction:column;gap:12px">
+    <h3 class="ct" style="font-size:15px">${x.id ? 'Bearbeiten: ' + esc(x.name) : 'Neuer Gegenstand'}</h3>
+    <div class="inv-grid">
+      ${f('Bezeichnung *', 'name', x.name, { ph: 'z. B. Fernseher Wohnzimmer', attr: 'required maxlength="80"', wide: true })}
+      ${sel('Raum', 'raum', d.raeume, x.raum || inv.raum || d.raeume[0])}${sel('Kategorie', 'kategorie', d.kategorien, x.kategorie || 'Elektronik')}
+      ${f('Hersteller', 'hersteller', x.hersteller, { attr: 'maxlength="60"' })}${f('Modell', 'modell', x.modell, { attr: 'maxlength="80"' })}
+      ${f('Seriennummer', 'seriennummer', x.seriennummer, { attr: 'maxlength="60"', ph: 'bei Fahrrad: Rahmennummer' })}${f('Händler', 'haendler', x.haendler, { attr: 'maxlength="60"' })}
+      ${f('Kaufdatum', 'kaufdatum', x.kaufdatum, { type: 'date' })}${f('Kaufpreis (€)', 'kaufpreis', x.kaufpreis || '', { type: 'number', attr: 'min="0" step="0.01" inputmode="decimal"' })}
+      ${f('Neuwert heute (€)', 'neuwert', x.neuwert ?? '', { type: 'number', ph: 'leer = Kaufpreis', attr: 'min="0" step="1" inputmode="decimal"' })}
+      ${f('Garantie bis', 'garantie_bis', x.garantie_bis, { type: 'date' })}
+      <label class="field"><span class="lbl">oder Garantie ab Kauf</span><select class="inp" name="garantie_monate"><option value="">–</option><option value="12">1 Jahr</option><option value="24">2 Jahre</option><option value="36">3 Jahre</option><option value="60">5 Jahre</option></select></label>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">${chk('beleg', 'Kaufbeleg vorhanden')}${chk('garantieschein', 'Garantieschein')}${chk('foto', 'Foto gemacht')}</div>
+    ${f('Wo liegen die Unterlagen?', 'ablage', x.ablage, { ph: 'z. B. Ordner Haushalt, Mail vom 12.03., Amazon-Konto', attr: 'maxlength="200"', wide: true })}
+    ${f('Notiz', 'notiz', x.notiz, { attr: 'maxlength="300"', wide: true })}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button type="submit" class="btn" style="height:44px;padding:0 22px">Speichern</button><button type="button" class="ghost" data-inv-abbr style="height:44px">Abbrechen</button>
+      ${x.id ? (inv.del === x.id ? `<button type="button" class="ghost" data-inv-del="${esc(x.id)}" style="margin-left:auto;height:44px;border-color:rgba(235,98,99,.5);background:rgba(235,98,99,.12);color:var(--v-red)">Wirklich löschen</button>`
+        : `<button type="button" class="ghost" data-inv-delask="${esc(x.id)}" style="margin-left:auto;height:44px">Löschen</button>`) : ''}
+    </div></form>`;
+}
+function invTsv() {
+  const k = ['Raum', 'Bezeichnung', 'Kategorie', 'Hersteller', 'Modell', 'Seriennummer', 'Kaufdatum', 'Kaufpreis', 'Neuwert', 'Händler', 'Garantie bis', 'Beleg', 'Garantieschein', 'Foto', 'Unterlagen', 'Notiz'];
+  const z = (v) => String(v ?? '').replace(/[\t\n\r]/g, ' ');
+  const n = (v) => v ? String(v).replace('.', ',') : '';
+  return [k.join('\t')].concat(inv.data.liste.map((x) => [x.raum, x.name, x.kategorie, x.hersteller, x.modell, x.seriennummer, fmtD(x.kaufdatum), n(x.kaufpreis), n(x.wert), x.haendler, fmtD(x.garantie_bis), x.beleg ? 'ja' : 'nein', x.garantieschein ? 'ja' : 'nein', x.foto ? 'ja' : 'nein', x.ablage, x.notiz].map(z).join('\t'))).join('\n');
+}
+
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest('[data-inv-neu],[data-inv-edit],[data-inv-abbr],[data-inv-del],[data-inv-delask],[data-inv-copy],[data-inv-hausrat]');
+  if (!t || !inv.data) return;
+  if (t.hasAttribute('data-inv-neu')) { inv.edit = { id: '', name: '', raum: inv.raum }; inv.del = null; renderInventar(); $('invFormEl').elements.name.focus(); }
+  else if (t.dataset.invEdit) { inv.edit = inv.data.liste.find((x) => x.id === t.dataset.invEdit); inv.del = null; renderInventar(); $('invFormEl').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (t.hasAttribute('data-inv-abbr')) { inv.edit = null; inv.del = null; renderInventar(); }
+  else if (t.dataset.invDelask) { inv.del = t.dataset.invDelask; $('invForm').innerHTML = invFormHtml(inv.edit); }
+  else if (t.dataset.invDel) invCall(invApi('api_inventarDelete', t.dataset.invDel), 'Gelöscht');
+  else if (t.hasAttribute('data-inv-copy')) {
+    if (!inv.data.liste.length) return toast('Die Liste ist noch leer.');
+    try { await navigator.clipboard.writeText(invTsv()); toast('Kopiert. In Excel oder Google Tabellen einfügen.'); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = invTsv(); document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Kopiert'); } catch (x) { toast('Kopieren nicht möglich'); } ta.remove(); }
+  } else if (t.hasAttribute('data-inv-hausrat')) {
+    t.disabled = true;
+    api.saveEinstellungen({ hausrat_versicherungssumme: $('invVs').value, hausrat_wohnflaeche: $('invQm').value })
+      .then((s) => { state.settings = s; return invApi('api_inventar'); }).then((d) => { inv.data = d; renderInventar(); toast('Gespeichert'); return api.hinweise(); })
+      .then((h) => { state.hinweise = h; renderHinweise(); }).catch((err) => { toast('Fehler: ' + (err.message || err)); t.disabled = false; });
+  }
+});
+document.addEventListener('submit', (ev) => {
+  if (ev.target.id !== 'invFormEl') return;
+  ev.preventDefault();
+  const f = ev.target, o = Object.fromEntries(new FormData(f).entries());
+  ['beleg', 'garantieschein', 'foto'].forEach((k) => { o[k] = f.elements[k].checked; });
+  o.id = inv.edit && inv.edit.id;
+  invCall(invApi('api_inventarSave', o), 'Gespeichert');
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'invSuche') { inv.suche = ev.target.value; $('invListe').innerHTML = invListeHtml(); }
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'invRaum') { inv.raum = ev.target.value; $('invListe').innerHTML = invListeHtml(); }
+});
+// Falls die Seite direkt mit #geraete geöffnet wurde: route() lief vor diesem Skript.
+if ((location.hash || '').slice(1) === 'geraete' && typeof route === 'function') route();
+</script>
+<!-- ===== Ende Inventar ===== -->
 </body>
 </html>

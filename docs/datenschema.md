@@ -4,9 +4,9 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 
 | Blatt | Spalten | Bedeutung |
 |---|---|---|
-| `buchungen` | id, datum, typ, betrag, kategorie, unterkategorie, konto, notiz, vertrag_id, erstellt_am | Ist-Buchungen (typ = Ausgabe/Einnahme), manuell erfasst über die Web-App |
+| `buchungen` | id, datum, typ, betrag, kategorie, unterkategorie, konto, notiz, vertrag_id, erstellt_am | Nur noch vom Monatsabschluss angelegt: Überzug des Budgets (aus dem N26-Notgroschen), außerplanmäßige Entnahmen, Abweichungen der Einnahmen. Die Budget-Unterkonten gelten als voll ausgegeben |
 | `vertraege` | id, name, gruppe, betrag_monatlich, intervall, start, ende, kuendigungsfrist, anbieter, aktiv, notiz | Fixkosten, Abos, Versicherungen, Kredite. aktiv = FALSE markiert Lücken (z. B. Berufsunfähigkeit) |
-| `budgets` | kategorie, betrag_monatlich, gueltig_ab | Soll für variable Kategorien |
+| `budgets` | kategorie, betrag_monatlich, gueltig_ab | Monatliche Befüllung der Unterkonten (z. B. Ernährung, Spaß) |
 | `einnahmen_plan` | name, betrag_monatlich, gueltig_ab | Geplante Einnahmen. Einträge mit „Ø“ am Anfang sind Info und zählen nicht zur Summe |
 | `kategorien` | name, typ, gruppe, farbe | Auswahl im Formular |
 | `konten` | id, name, art, notiz | Giro, Depot, Krypto, Bar |
@@ -20,6 +20,8 @@ Jedes Blatt ist eine Tabelle, Zeile 1 = Spaltennamen. Blatt- und Spaltennamen si
 | `depot_meta` | isin, ticker, branche, nasdaq | Ticker und Branche je Wertpapier; nasdaq = TRUE holt angekündigte Termine von Nasdaq |
 | `depot_ziele` | branche, ziel_prozent | Zielaufteilung fürs Rebalancing |
 | `dividenden_termine` | isin, ticker, ex_datum, zahl_datum, betrag, waehrung, quelle, abgerufen_am | Angekündigte Dividenden (täglich um 5 Uhr aktualisiert) |
+| `dividenden_prognose` | isin, name, datum, betrag, geschaetzt | Vom Kalender angekündigte Zahlungen; vergangene Tage werden eingefroren und mit den echten Zahlungen aus `depot_dividenden` verglichen |
+| `inventar` | id, name, raum, kategorie, hersteller, modell, seriennummer, kaufdatum, kaufpreis, neuwert, haendler, garantie_bis, beleg, garantieschein, foto, ablage, notiz, erstellt_am, geaendert_am | Geräte & Garantien, Nachweis für die Hausratversicherung |
 | `einkauf_basis` | id, artikel, menge, kategorie, notiz, aktiv, reihenfolge | Basis-Bestellung für den REWE Lieferservice; Rhythmus in `einstellungen.einkauf_rhythmus_tage`, letzte Bestellung in `meta.einkauf_letzte_bestellung` |
 | `immobilien` | id, kuerzel, name, adresse, status, art, kaufdatum, wohnflaeche, garage, kaufpreis, makler_pct, notar_pct, grundbuch_pct, grest_pct, sonstige_nk_pct, kaltmiete, umlagefaehig_miete, afa_satz, gebaeudeanteil, mietausfall_pct, ihr_qm_jahr, weg_ruecklage, kostensteigerung, mietsteigerung, wertsteigerung, grenzsteuersatz, eigenkapital, notiz, ordner_id, geaendert_am | Objekte und Kalkulationen (status bestand/kalkulation), Aufbau wie „Finale Berechnung.xlsx“. Prozente als Dezimalzahl |
 | `immo_darlehen` | id, immobilie_id, name, summe, zins, tilgung, rate, zinsbindung_bis, start | Annuitätendarlehen je Objekt |
