@@ -70,7 +70,8 @@ function hinweise_() {
   var modulRegeln = [typeof sportHinweise_ === 'function' ? sportHinweise_ : null,
     typeof dividendenHinweise_ === 'function' ? dividendenHinweise_ : null,
     typeof einkaufHinweise_ === 'function' ? einkaufHinweise_ : null,
-    typeof immoHinweise_ === 'function' ? immoHinweise_ : null].filter(Boolean);
+    typeof immoHinweise_ === 'function' ? immoHinweise_ : null,
+    typeof vorsorgeHinweise_ === 'function' ? vorsorgeHinweise_ : null].filter(Boolean);
   HINWEIS_REGELN.concat(modulRegeln).forEach(function (regel) {
     try { out = out.concat(regel(e)); } catch (err) { console.warn('Regel ' + regel.name + ': ' + err); }
   });
