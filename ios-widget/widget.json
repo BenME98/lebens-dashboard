@@ -1,0 +1,36 @@
+{
+ "skill": "ac03dee0.0ff29fe0",
+ "harness": "1.1",
+ "name": "Lebens-Dashboard",
+ "prompt": "Bitte baue mir ein Widget aus dem großen Dashboard für iOS mit den relevanten KPIs. Liest das Google-Dokument 'Lebens-Dashboard Widget' über Google Drive: Vermögen mit Ziel, Überschuss und Budget des Monats, Training der Woche, offene Hinweise. Modern, elegant, minimalistisch, wenig Farbe, an Apples Liquid Glass angelehnt.",
+ "look": {
+  "level": 3,
+  "style": "Week rail",
+  "idea": "Wo stehe ich: Vermögen, Monat, Training, Hinweise",
+  "hero": "Vermögen mit Balken zum 100k-Ziel",
+  "archetype": "level",
+  "palette": "helles Grau oder Fast-Schwarz, Tinte, ein ruhiges Blau",
+  "type": "default, Vermögen 34 unter seinem Label"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Drive",
+  "tools": [
+   "search_files",
+   "read_file_content"
+  ],
+  "reads": [
+   "read_file_content",
+   "search_files"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  }
+ ]
+}

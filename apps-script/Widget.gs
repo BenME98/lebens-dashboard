@@ -1,8 +1,9 @@
 /**
  * iOS-Widget: Kennzahlen-Export.
  *
- * Das Widget (Claude-App, iPhone) liest NUR die kleine Datei WIDGET_DATEI im
- * Dashboard-Ordner über den Google-Drive-Connector. Es gibt keinen öffentlichen
+ * Das Widget (Claude-App, iPhone) liest NUR das kleine Google-Dokument WIDGET_DATEI
+ * im Dashboard-Ordner über den Google-Drive-Connector. Inhalt: eine Zeile JSON.
+ * (Ein Google-Dokument, weil der Connector Text aus Docs zuverlässig liefert.) Es gibt keinen öffentlichen
  * Endpunkt und kein Passwort im Widget. exportWidgetKpis() läuft stündlich
  * (Trigger aus setupTrigger) und nach dem täglichen Hinweis-Lauf.
  *
@@ -10,7 +11,10 @@
  * Format-Version steht in "v". Neue Felder nur ergänzen, nie umbenennen.
  */
 
-var WIDGET_DATEI = 'lebens-dashboard-widget.json';
+var WIDGET_DATEI = 'Lebens-Dashboard Widget';
+
+// Texte ohne Anführungszeichen und Backslashes: das Dokument wird als Markdown gelesen.
+function widgetText_(t) { return String(t).replace(/["\\\n\r]/g, ' ').slice(0, 80); }
 
 function widgetKpis_() {
   var out = { v: 1, stand: new Date().toISOString(), monat: Utilities.formatDate(new Date(), CONFIG.zeitzone, 'yyyy-MM') };
@@ -45,7 +49,7 @@ function widgetKpis_() {
     var next = (offen.length ? offen : s.einheiten).slice().sort(function (a, b) {
       return ((a.wochentag - wd + 7) % 7) - ((b.wochentag - wd + 7) % 7);
     })[0];
-    return { naechste: next ? next.name : null, wochentag: next ? next.wochentag : null,
+    return { naechste: next ? widgetText_(next.name) : null, wochentag: next ? next.wochentag : null,
       heute: !!next && next.wochentag === wd && next.zuletzt !== heute,
       woche: s.woche.absolviert, ziel: s.woche.ziel, serie: s.serie };
   });
@@ -53,19 +57,24 @@ function widgetKpis_() {
   teil('hinweise', function () {
     var h = hinweise_();
     return { anzahl: h.length, dringend: h.filter(function (x) { return x.stufe === 'dringend'; }).length,
-      top: h.slice(0, 6).map(function (x) { return { titel: String(x.titel).slice(0, 80), stufe: x.stufe, bereich: x.bereich || '' }; }) };
+      top: h.slice(0, 6).map(function (x) { return { titel: widgetText_(x.titel), stufe: x.stufe, bereich: widgetText_(x.bereich || '') }; }) };
   });
 
   return out;
 }
 
-/** Schreibt die Kennzahlen als JSON in den Dashboard-Ordner (legt die Datei bei Bedarf an). */
+/** Schreibt die Kennzahlen als JSON-Zeile in das Widget-Dokument (legt es bei Bedarf an). */
 function exportWidgetKpis() {
   var json = JSON.stringify(widgetKpis_());
   var folder = DriveApp.getFolderById(CONFIG.folders.root);
-  var it = folder.getFilesByName(WIDGET_DATEI);
-  if (it.hasNext()) it.next().setContent(json);
-  else folder.createFile(WIDGET_DATEI, json, MimeType.PLAIN_TEXT);
+  var it = folder.getFilesByType(MimeType.GOOGLE_DOCS), doc = null;
+  while (it.hasNext()) { var f = it.next(); if (f.getName() === WIDGET_DATEI) { doc = DocumentApp.openById(f.getId()); break; } }
+  if (!doc) {
+    doc = DocumentApp.create(WIDGET_DATEI);
+    DriveApp.getFileById(doc.getId()).moveTo(folder);
+  }
+  doc.getBody().setText(json);
+  doc.saveAndClose();
   return json.length;
 }
 
