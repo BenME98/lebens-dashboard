@@ -1,0 +1,272 @@
+<style>
+.hm-sess{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line2);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;color:inherit}
+.hm-sess:hover{background:var(--surf)}
+.hm-sess:focus-visible{outline:2px solid #338ced;outline-offset:-2px}
+.hm-sess.heute{background:rgba(0,168,136,.08)}
+.hm-sess .d{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu2)}
+.hm-sess .d b{font-size:15px;letter-spacing:0;color:var(--tx-strong);font-variant-numeric:tabular-nums}
+.hm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;flex:none}
+.hm-st{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--line3);color:var(--mu)}
+.hm-st.ok{color:var(--v-green);border-color:rgba(83,197,86,.45)}
+.hm-st.skip{color:var(--mu2);text-decoration:line-through}
+.hm-log{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;background:var(--surf);border:1px solid var(--line3);margin:8px 0}
+.hm-log .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.hm-feel{display:flex;gap:6px}
+.hm-feel button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line3);background:transparent;color:var(--mu);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.hm-feel button[aria-pressed="true"]{background:rgba(0,168,136,.16);border-color:rgba(0,168,136,.6);color:var(--tx-strong)}
+.hm-pace{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.hm-pace .mono{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm-days{display:flex;gap:6px;flex-wrap:wrap}
+.hm-days label{flex:1 1 40px;min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line3);font-size:13px;font-weight:600;color:var(--mu);cursor:pointer;user-select:none}
+.hm-days input{position:absolute;opacity:0;pointer-events:none}
+.hm-days label:has(input:checked){background:rgba(0,168,136,.16);border-color:rgba(0,168,136,.6);color:var(--tx-strong)}
+.hm-days label:has(input:focus-visible){outline:2px solid #338ced;outline-offset:2px}
+.hm-nav{display:flex;align-items:center;gap:8px}
+.hm-nav button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line3);background:transparent;color:var(--tx);font:inherit;font-size:18px;cursor:pointer}
+.hm-nav button:disabled{opacity:.35;cursor:default}
+.hm-note{padding:12px 14px;border-radius:12px;background:var(--surf);font-size:12.5px;line-height:1.6;color:var(--tx2)}
+@media (max-width:600px){.hm-sess{grid-template-columns:52px 1fr;}.hm-sess .hm-st{grid-column:2;justify-self:start}}
+</style>
+<script>
+/* =====================================================================
+ * Halbmarathon: Parameter → Trainingsplan, Tracker je Einheit, Umfang-Chart
+ * ===================================================================== */
+(() => {
+  const main = document.querySelector('main');
+  if (main && !document.querySelector('[data-view="halbmarathon"]')) {
+    const bp = $('bpView');
+    const html = `<div class="view" data-view="halbmarathon" hidden style="display:flex;flex-direction:column;gap:20px" id="hmView"><p class="muted">Lade Halbmarathon …</p></div>`;
+    bp ? bp.insertAdjacentHTML('beforebegin', html) : main.insertAdjacentHTML('beforeend', html);
+  }
+})();
+
+Object.assign(api, {
+  halbmarathon: () => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_halbmarathon()),
+  hmSaveParameter: (p) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_hmSaveParameter(p)),
+  hmLog: (x) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_hmLog(x)),
+  hmReset: (id) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_hmReset(id)),
+  hmExtra: (x) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_hmExtra(x)),
+  hmDeleteExtra: (id) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api_hmDeleteExtra(id))
+});
+
+const HM_TYP = {
+  locker: ['Locker', 'var(--mu2)'], regeneration: ['Regeneration', 'var(--mu2)'], steigerungen: ['Locker', 'var(--mu2)'],
+  fahrtspiel: ['Fahrtspiel', '#00a888'], intervall: ['Intervalle', '#00a888'], tempo: ['Schwelle', '#00a888'], hmtempo: ['HM-Tempo', '#00a888'],
+  lang: ['Langer Lauf', '#338ced'], rennen: ['Rennen', '#f2a600'], extra: ['Extra', 'var(--mu)']
+};
+const HM_WD = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const HM_GEFUEHL = ['', 'Sehr schwer', 'Schwer', 'Okay', 'Gut', 'Locker'];
+const hmKm = (v) => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' km';
+const hmDat = (d) => d.split('-').reverse().slice(0, 2).join('.') + '.';
+const hmWdOf = (d) => ((new Date(d + 'T12:00:00').getDay() + 6) % 7) + 1;
+const hmPace = (s) => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hmZeit = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+let hm = { data: null, woche: null, offen: null, gefuehl: null, form: false, busy: false, hinweise: [] };
+
+function loadHm() {
+  if (hm.data) return renderHm();
+  api.halbmarathon().then((d) => { hm.data = d; renderHm(); }).catch((err) => { $('hmView').innerHTML = '<p class="muted">Halbmarathon konnte nicht geladen werden.</p>'; toast('Fehler: ' + (err.message || err)); });
+}
+
+async function hmCall(p, ok) {
+  if (hm.busy) return; hm.busy = true;
+  try {
+    const d = await p; hm.data = d; if (d.planHinweise) hm.hinweise = d.planHinweise;
+    renderHm(); if (ok) toast(ok);
+    api.hinweise().then((h) => { state.hinweise = h; renderHinweise(); });
+  } catch (err) { toast('Fehler: ' + (err.message || err)); }
+  hm.busy = false;
+}
+
+function hmParamForm(p, neu) {
+  const tage = String(p.lauftage || '').split(',').map(Number);
+  const opt = (v, t, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`;
+  return `<form id="hmParamForm" class="card" style="display:flex;flex-direction:column;gap:16px">
+    <div><h2 class="ct">${neu ? 'Deine Ausgangslage' : 'Plan anpassen'}</h2><div class="muted" style="margin-top:4px;line-height:1.5">${neu ? 'Aus diesen Angaben entsteht dein Trainingsplan bis zum Renntag, Woche für Woche mit Tempo und Distanz.' : 'Der Plan wird ab heute neu berechnet. Erledigte und vergangene Einheiten bleiben erhalten.'}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      <label class="field"><span class="lbl">Rennen</span><input class="inp" name="rennname" maxlength="60" value="${esc(p.rennname || '')}" placeholder="z. B. Berliner Halbmarathon"></label>
+      <label class="field"><span class="lbl">Renndatum</span><input class="inp" type="date" name="renndatum" required min="${hm.data.heute}" value="${esc(p.renndatum || '')}"></label>
+      <label class="field"><span class="lbl">Zielzeit (h:mm:ss)</span><input class="inp" name="zielzeit" inputmode="numeric" pattern="\\d{1,2}:\\d{2}(:\\d{2})?" placeholder="1:55:00, leer = ankommen" value="${esc(p.zielzeit || '')}"></label>
+      <label class="field"><span class="lbl">Niveau</span><select class="inp" name="niveau">${opt('einsteiger', 'Einsteiger (erster HM)', p.niveau)}${opt('fortgeschritten', 'Fortgeschritten', p.niveau)}${opt('ambitioniert', 'Ambitioniert (Bestzeit)', p.niveau)}</select></label>
+      <label class="field"><span class="lbl">Letzte Wettkampf- oder Testzeit</span><select class="inp" name="referenz_distanz">${opt('', 'Keine', p.referenz_distanz)}${opt('5', '5 km', p.referenz_distanz)}${opt('10', '10 km', p.referenz_distanz)}${opt('21.1', 'Halbmarathon', p.referenz_distanz)}</select></label>
+      <label class="field"><span class="lbl">Zeit dazu</span><input class="inp" name="referenz_zeit" placeholder="z. B. 52:30" value="${esc(p.referenz_zeit || '')}"></label>
+      <label class="field"><span class="lbl">Aktuell km pro Woche</span><input class="inp" type="number" min="0" max="150" step="1" name="wochen_km" value="${esc(p.wochen_km)}"></label>
+      <label class="field"><span class="lbl">Längster Lauf zuletzt (km)</span><input class="inp" type="number" min="0" max="42" step="0.5" name="laengster_lauf_km" value="${esc(p.laengster_lauf_km)}"></label>
+    </div>
+    <div class="field"><span class="lbl">Lauftage (3 bis 6)</span><div class="hm-days" role="group" aria-label="Lauftage">${[1, 2, 3, 4, 5, 6, 7].map((t) => `<label><input type="checkbox" name="lauftage" value="${t}" ${tage.includes(t) ? 'checked' : ''}>${HM_WD[t]}</label>`).join('')}</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      <label class="field"><span class="lbl">Langer Lauf am</span><select class="inp" name="langer_lauf_tag">${[1, 2, 3, 4, 5, 6, 7].map((t) => opt(t, TAGE_L[t], p.langer_lauf_tag)).join('')}</select></label>
+      <label class="field"><span class="lbl">Planstart (optional)</span><input class="inp" type="date" name="startdatum" min="${hm.data.heute}" value="${esc(p.startdatum && p.startdatum >= hm.data.heute ? p.startdatum : '')}"></label>
+    </div>
+    <div class="hm-note">Tipp: Die Zeit aus einem aktuellen 5- oder 10-km-Lauf macht die Tempobereiche am genauesten. Ohne sie rechnet der Plan mit deiner Zielzeit. Gym-Tage am besten nicht direkt vor Intervallen oder dem langen Lauf.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit" style="padding:0 22px">${neu ? 'Trainingsplan erstellen' : 'Plan neu berechnen'}</button>${neu ? '' : '<button class="ghost" type="button" id="hmFormZu" style="height:48px">Abbrechen</button>'}</div>
+  </form>`;
+}
+
+function hmLogForm(e) {
+  const g = hm.gefuehl;
+  return `<form class="hm-log" id="hmLogForm" data-id="${esc(e.id)}">
+    <div class="grid">
+      <label class="field"><span class="lbl">Gelaufen km</span><input class="inp" name="ist_km" type="number" step="0.1" min="0" max="60" value="${e.ist_km ?? e.soll_km}"></label>
+      <label class="field"><span class="lbl">Dauer min</span><input class="inp" name="ist_min" type="number" step="1" min="0" max="400" value="${e.ist_min ?? ''}" placeholder="${e.soll_min}"></label>
+    </div>
+    <div class="field"><span class="lbl">Wie hat es sich angefühlt?</span><div class="hm-feel" role="group" aria-label="Gefühl">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-hm-feel="${i}" aria-pressed="${g === i}" title="${HM_GEFUEHL[i]}">${i}</button>`).join('')}</div><span class="muted" style="font-size:11.5px">1 = sehr schwer · 5 = locker</span></div>
+    <label class="field"><span class="lbl">Notiz</span><input class="inp" name="notiz" maxlength="200" value="${esc(e.notiz || '')}" placeholder="z. B. Wind, Wade gespürt, neue Schuhe"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="submit" class="done-btn" style="flex:1 1 220px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Gelaufen</button>
+      <button type="button" class="ghost" data-hm-skip="${esc(e.id)}" style="height:56px;border-color:var(--line3);background:transparent;color:var(--mu)">Ausgelassen</button>
+    </div>
+  </form>`;
+}
+
+function hmStatus(e, heute) {
+  if (e.status === 'erledigt') return `<span class="hm-st ok">✓ ${e.ist_km !== null ? hmKm(e.ist_km) : 'erledigt'}${e.ist_min ? ' · ' + e.ist_min + ' min' : ''}</span>`;
+  if (e.status === 'ausgelassen') return '<span class="hm-st skip">ausgelassen</span>';
+  if (e.datum < heute) return '<span class="hm-st" style="color:var(--v-amber);border-color:rgba(242,166,0,.45)">eintragen</span>';
+  if (e.datum === heute) return '<span class="hm-st" style="color:var(--tx-strong);border-color:rgba(0,168,136,.6)">heute</span>';
+  return `<span class="hm-st">${hmKm(e.soll_km)}</span>`;
+}
+
+function hmSessRow(e, heute) {
+  const t = HM_TYP[e.typ] || HM_TYP.locker, offen = hm.offen === e.id;
+  const sub = e.typ === 'extra' ? (e.notiz ? esc(e.notiz) : 'Außerhalb des Plans')
+    : `${t[0]} · ${hmKm(e.soll_km)} · ca. ${e.soll_min} min${e.pace ? ' · ' + esc(e.pace) + ' /km' : ''}`;
+  return `<button type="button" class="hm-sess ${e.datum === heute ? 'heute' : ''}" data-hm-open="${esc(e.id)}" aria-expanded="${offen}">
+      <span class="d">${HM_WD[hmWdOf(e.datum)]}<b>${hmDat(e.datum)}</b></span>
+      <span style="min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:14.5px;font-weight:600;display:flex;align-items:center"><i class="hm-dot" style="background:${t[1]}"></i>${esc(e.titel)}</span><span class="muted" style="font-size:12.5px">${sub}</span></span>
+      ${hmStatus(e, heute)}</button>
+    ${offen ? `<div style="padding:6px 4px 10px;display:flex;flex-direction:column;gap:10px">
+      ${e.beschreibung ? `<p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--tx2)">${esc(e.beschreibung)}</p>` : ''}
+      ${e.typ === 'extra' ? `<button type="button" class="ghost" data-hm-delx="${esc(e.id)}" style="align-self:flex-start;border-color:rgba(235,98,99,.5);background:rgba(235,98,99,.1);color:var(--v-red)">Lauf löschen</button>`
+        : e.status === 'offen' ? hmLogForm(e)
+        : `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${e.gefuehl ? `<span class="chip">Gefühl ${e.gefuehl}/5 · ${HM_GEFUEHL[e.gefuehl]}</span>` : ''}${e.notiz ? `<span class="chip">${esc(e.notiz)}</span>` : ''}<button type="button" class="ghost" data-hm-reset="${esc(e.id)}">Zurücksetzen</button></div>`}
+    </div>` : ''}`;
+}
+
+function renderHm() {
+  const d = hm.data, box = $('hmView'); if (!d || !box) return;
+  const p = d.parameter;
+  if (!d.plan.length) {
+    box.innerHTML = `<h2 class="sec">Halbmarathon</h2>
+      <section class="card" style="display:flex;flex-direction:column;gap:10px"><h2 class="ct" style="font-size:20px">Dein Weg zu 21,1 km</h2>
+        <p class="muted" style="margin:0;line-height:1.6">Gib Renndatum, Ziel und deine aktuelle Form ein. Das Dashboard baut daraus einen Plan in Phasen (Basis, Aufbau, Spezifisch, Taper), verteilt die Läufe auf deine Lauftage und rechnet deine Tempobereiche aus. Jede Einheit trägst du danach mit einem Tipp als gelaufen ein.</p></section>
+      ${hmParamForm(p, true)}`;
+    return;
+  }
+  const k = d.kennzahlen, heute = d.heute, weeks = d.wochen;
+  if (hm.woche === null || !weeks.some((w) => w.woche === hm.woche)) hm.woche = Math.max(weeks[0].woche, Math.min(k.wocheAktuell || weeks[0].woche, weeks[weeks.length - 1].woche));
+  const next = d.plan.find((e) => e.id === k.naechste);
+  const tb = d.tempobereiche;
+  const rennDat = p.renndatum ? p.renndatum.split('-').reverse().join('.') : '';
+
+  const kpis = [
+    kpi('#f2a600', 'rgba(242,166,0,.18)', 'Bis zum Rennen', k.tageBisRennen > 0 ? k.tageBisRennen + ' Tage' : k.tageBisRennen === 0 ? 'Heute!' : 'Gelaufen', 'var(--tx-strong)', esc(p.rennname || 'Halbmarathon') + ' · ' + rennDat),
+    kpi('#338ced', 'rgba(51,140,237,.18)', 'Trainingswoche', (k.wocheAktuell || '–') + ' / ' + k.wochenGesamt, 'var(--tx-strong)', 'Phase: ' + esc(k.phase)),
+    kpi('#00a888', 'rgba(0,168,136,.18)', 'Diese Woche', hmKm(k.wocheIst).replace(' km', '') + ' / ' + hmKm(k.wocheSoll), 'var(--tx-strong)', k.wocheSoll ? (k.wocheIst >= k.wocheSoll ? 'Wochenumfang geschafft' : hmKm(Math.max(0, k.wocheSoll - k.wocheIst)) + ' offen') : 'Keine Einheiten', k.wocheSoll ? k.wocheIst / k.wocheSoll : null),
+    kpi('#9887ef', 'rgba(152,135,239,.18)', 'Plan erfüllt', k.quote === null ? '–' : Math.round(k.quote * 100) + ' %', 'var(--tx-strong)', k.vergangen ? k.erledigtVergangen + ' von ' + k.vergangen + ' Einheiten · ' + hmKm(k.gesamtKm) + ' gesamt' : hmKm(k.gesamtKm) + ' gelaufen', k.quote)
+  ].join('');
+
+  const nextHtml = next ? `<div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="lbl">${next.datum === heute ? 'Heute' : TAGE_L[hmWdOf(next.datum)] + ', ' + hmDat(next.datum)} · ${esc((HM_TYP[next.typ] || HM_TYP.locker)[0])}</span><span class="lbl">Woche ${next.woche} · ${esc(next.phase)}</span></div>
+      <div style="font-size:22px;font-weight:700;color:var(--tx-strong);letter-spacing:-.01em">${esc(next.titel)}</div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">${[['Distanz', hmKm(next.soll_km)], ['Dauer', 'ca. ' + next.soll_min + ' min'], ['Tempo', next.pace ? esc(next.pace) + ' /km' : '–']].map((x) => `<div style="display:flex;flex-direction:column;gap:2px"><span class="lbl">${x[0]}</span><span class="mono" style="font-size:17px;font-weight:600">${x[1]}</span></div>`).join('')}</div>
+      <p style="margin:0;font-size:13.5px;line-height:1.55;color:var(--tx2)">${esc(next.beschreibung)}</p>
+      ${next.datum === heute && hm.offen !== next.id ? `<button type="button" class="done-btn" data-hm-open="${esc(next.id)}" data-hm-scroll="1">Lauf eintragen</button>` : ''}
+    </div>` : '<p class="muted" style="margin:0">Keine offenen Einheiten mehr. Glückwunsch zum Halbmarathon!</p>';
+
+  const prognose = tb.prognoseSek ? `<div class="hm-note"><strong>Prognose aus deiner ${esc(p.referenz_distanz === '21.1' ? 'HM' : p.referenz_distanz + '-km')}-Zeit:</strong> ${hmZeit(tb.prognoseSek)}${tb.zielSek ? (tb.prognoseSek <= tb.zielSek * 1.02 ? '. Deine Zielzeit ist realistisch.' : '. Für deine Zielzeit ' + hmZeit(tb.zielSek) + ' fehlen aktuell ' + hmZeit(tb.prognoseSek - tb.zielSek) + '. Trainiert wird mit deiner aktuellen Form, das Renntempo bleibt dein Ziel.') : '.'}</div>`
+    : tb.zielSek ? '' : '<div class="hm-note">Ohne Zielzeit und Testzeit rechnet der Plan mit einem Richtwert für dein Niveau. Ein 5- oder 10-km-Test macht die Tempos genauer.</div>';
+  const paces = [['Regeneration', tb.regeneration], ['Locker', tb.locker], ['Langer Lauf', tb.lang], ['Schwelle', tb.schwelle], ['Intervalle', tb.intervall], ['HM-Renntempo', tb.hm]];
+
+  const wk = weeks.find((w) => w.woche === hm.woche), wkSess = d.plan.filter((e) => e.woche === hm.woche);
+
+  box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 class="sec" style="flex:1;margin:0">Halbmarathon${p.rennname && p.rennname !== 'Halbmarathon' ? ' · ' + esc(p.rennname) : ''}</h2><button type="button" class="ghost" id="hmFormAuf" style="height:44px">Plan anpassen</button></div>
+    ${hm.hinweise.length ? `<div class="hm-note" role="status">${hm.hinweise.map(esc).join('<br>')}</div>` : ''}
+    ${hm.form ? hmParamForm(p, false) : ''}
+    <section class="kpis">${kpis}</section>
+    <section class="row">
+      <div class="card" style="flex:999 1 520px;display:flex;flex-direction:column;gap:14px"><h2 class="ct">Nächster Lauf</h2>${nextHtml}</div>
+      <div class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><h2 class="ct">Deine Tempobereiche</h2>
+        <div>${paces.map((x) => `<div class="hm-pace"><span>${x[0]}</span><span class="mono">${x[1][0] === x[1][1] ? hmPace(x[1][0]) : hmPace(x[1][0]) + '–' + hmPace(x[1][1])} /km</span></div>`).join('')}</div>${prognose}</div>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div><h2 class="ct">Woche ${hm.woche} · ${esc(wk ? wk.phase : '')}</h2><div class="muted" style="margin-top:4px">${wk ? hmDat(wk.start) + ' bis ' + hmDat(new Date(new Date(wk.start + 'T12:00:00').getTime() + 6 * 864e5).toISOString().slice(0, 10)) + ' · ' + hmKm(wk.ist_km) + ' von ' + hmKm(wk.soll_km) : ''}</div></div>
+        <div class="hm-nav"><button type="button" data-hm-woche="-1" aria-label="Vorherige Woche" ${hm.woche <= weeks[0].woche ? 'disabled' : ''}>‹</button>${k.wocheAktuell && hm.woche !== k.wocheAktuell ? '<button type="button" data-hm-woche="0" style="width:auto;padding:0 12px;font-size:13px;font-weight:600">Heute</button>' : ''}<button type="button" data-hm-woche="1" aria-label="Nächste Woche" ${hm.woche >= weeks[weeks.length - 1].woche ? 'disabled' : ''}>›</button></div>
+      </div>
+      <div>${wkSess.length ? wkSess.map((e) => hmSessRow(e, heute)).join('') : '<p class="muted">Keine Einheiten in dieser Woche.</p>'}</div>
+      <details><summary class="muted" style="cursor:pointer;font-size:13px">+ Zusätzlichen Lauf eintragen</summary>
+        <form id="hmExtraForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px;align-items:end">
+          <label class="field"><span class="lbl">Datum</span><input class="inp" type="date" name="datum" value="${heute}" max="${heute}"></label>
+          <label class="field"><span class="lbl">km</span><input class="inp" type="number" name="km" step="0.1" min="0.1" required></label>
+          <label class="field"><span class="lbl">Minuten</span><input class="inp" type="number" name="min" step="1" min="0"></label>
+          <label class="field"><span class="lbl">Notiz</span><input class="inp" name="notiz" maxlength="200"></label>
+          <button class="ghost" type="submit" style="height:44px">Speichern</button>
+        </form></details>
+    </section>
+    <section class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 class="ct">Umfang je Woche</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--line3)"></i>Geplant</span><span><i class="sw" style="background:#00a888"></i>Gelaufen</span><span><i class="sw" style="background:#338ced;height:3px"></i>Langer Lauf</span></div></div>
+      <div id="hmChart"></div>
+    </section>`;
+  hmChart();
+}
+
+function hmChart() {
+  const d = hm.data, w = d.wochen, k = d.kennzahlen; if (!w.length) return;
+  const box = $('hmChart'), W = Math.round(Math.max(340, Math.min(1000, box.clientWidth || 1000))), H = W < 600 ? 200 : 250, x0 = 40, x1 = W - 8, yT = 12, yB = H - 30;
+  const max = Math.max(10, ...w.map((x) => Math.max(x.soll_km, x.ist_km))), hi = Math.ceil(max / 10) * 10;
+  const bw = (x1 - x0) / w.length, Y = (v) => yB - v / hi * (yB - yT);
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = hi * i / 4; g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i ? 'var(--line)' : 'var(--axis)'}"/><text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mu)">${v}</text>`; }
+  const step = Math.max(1, Math.ceil(w.length / Math.floor((x1 - x0) / 28)));
+  const bars = w.map((x, i) => {
+    const cx = x0 + bw * i, cur = x.woche === k.wocheAktuell, pad = Math.max(2, bw * 0.18);
+    return `<g data-hm-bar="${x.woche}" style="cursor:pointer"><rect x="${cx}" y="${yT}" width="${bw}" height="${yB - yT}" fill="${x.woche === hm.woche ? 'var(--surf)' : 'transparent'}"/>
+      <rect x="${cx + pad}" y="${Y(x.soll_km)}" width="${bw - 2 * pad}" height="${yB - Y(x.soll_km)}" rx="3" fill="var(--line3)"/>
+      ${x.ist_km ? `<rect x="${cx + pad + 3}" y="${Y(Math.min(x.ist_km, hi))}" width="${Math.max(2, bw - 2 * pad - 6)}" height="${yB - Y(Math.min(x.ist_km, hi))}" rx="2" fill="#00a888"/>` : ''}
+      ${x.lang_km ? `<line x1="${cx + pad}" x2="${cx + bw - pad}" y1="${Y(x.lang_km)}" y2="${Y(x.lang_km)}" stroke="#338ced" stroke-width="2.5" stroke-linecap="round"/>` : ''}
+      ${i % step === 0 || cur ? `<text x="${cx + bw / 2}" y="${H - 12}" text-anchor="middle" font-size="11" fill="${cur ? 'var(--tx-strong)' : 'var(--mu)'}" font-weight="${cur ? 700 : 400}">${x.woche}</text>` : ''}
+      <title>Woche ${x.woche} (${x.phase}): ${hmKm(x.ist_km)} von ${hmKm(x.soll_km)}${x.lang_km ? ', langer Lauf ' + hmKm(x.lang_km) : ''}</title></g>`;
+  }).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:inherit" role="img" aria-label="Wochenumfang: ${w.map((x) => 'Woche ' + x.woche + ' ' + hmKm(x.ist_km) + ' von ' + hmKm(x.soll_km)).join(', ')}">${g}${bars}</svg><div class="muted" style="font-size:12px;margin-top:6px">Tippe auf eine Woche, um sie oben zu öffnen.</div>`;
+}
+
+document.addEventListener('click', (ev) => {
+  if (!hm.data || !ev.target.closest('#hmView')) return;
+  const t = ev.target.closest('[data-hm-open],[data-hm-feel],[data-hm-skip],[data-hm-reset],[data-hm-delx],[data-hm-woche],[data-hm-bar],#hmFormAuf,#hmFormZu');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.hmOpen) { const e = hm.data.plan.find((x) => x.id === ds.hmOpen); hm.offen = hm.offen === ds.hmOpen ? null : ds.hmOpen; hm.gefuehl = e && e.gefuehl ? e.gefuehl : null; if (e) hm.woche = e.woche; renderHm();
+    if (ds.hmScroll) { const f = $('hmLogForm'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }
+  else if (ds.hmFeel) { hm.gefuehl = +ds.hmFeel; t.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === t)); }
+  else if (ds.hmSkip) { hm.offen = null; hmCall(api.hmLog({ id: ds.hmSkip, status: 'ausgelassen' }), 'Als ausgelassen markiert'); }
+  else if (ds.hmReset) { hmCall(api.hmReset(ds.hmReset)); }
+  else if (ds.hmDelx) { hm.offen = null; hmCall(api.hmDeleteExtra(ds.hmDelx), 'Lauf gelöscht'); }
+  else if (ds.hmWoche !== undefined) { hm.woche = +ds.hmWoche === 0 ? hm.data.kennzahlen.wocheAktuell : hm.woche + +ds.hmWoche; hm.offen = null; renderHm(); }
+  else if (ds.hmBar) { hm.woche = +ds.hmBar; hm.offen = null; renderHm(); }
+  else if (t.id === 'hmFormAuf') { hm.form = !hm.form; renderHm(); if (hm.form) $('hmParamForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (t.id === 'hmFormZu') { hm.form = false; renderHm(); }
+});
+
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (f.id === 'hmParamForm') {
+    ev.preventDefault();
+    const fd = new FormData(f), w = Object.fromEntries(fd.entries());
+    w.lauftage = fd.getAll('lauftage').join(',');
+    if (fd.getAll('lauftage').length < 3) return toast('Bitte mindestens 3 Lauftage wählen.');
+    if (!fd.getAll('lauftage').includes(String(w.langer_lauf_tag))) return toast('Der lange Lauf muss auf einem deiner Lauftage liegen.');
+    hm.form = false; hm.woche = null; hm.offen = null;
+    hmCall(api.hmSaveParameter(w), 'Trainingsplan erstellt');
+  } else if (f.id === 'hmLogForm') {
+    ev.preventDefault();
+    const w = Object.fromEntries(new FormData(f).entries());
+    hmCall(api.hmLog({ id: f.dataset.id, status: 'erledigt', ist_km: w.ist_km, ist_min: w.ist_min, gefuehl: hm.gefuehl, notiz: w.notiz }), 'Lauf gespeichert. Stark!');
+    hm.offen = null; hm.gefuehl = null;
+  } else if (f.id === 'hmExtraForm') {
+    ev.preventDefault();
+    hmCall(api.hmExtra(Object.fromEntries(new FormData(f).entries())), 'Lauf gespeichert');
+  }
+});
+</script>
