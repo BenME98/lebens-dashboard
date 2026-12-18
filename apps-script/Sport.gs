@@ -254,7 +254,7 @@ function sportHinweise_(e) {
   return sportSteigerungen_(readTable_('training_uebungen'), e)
     .filter(function (s) { return s.tage <= vorlauf; })
     .map(function (s) {
-      return { id: 'steigern-' + s.uebung, bereich: 'Sport & Gym', stufe: s.tage <= 0 ? 'warnung' : 'info',
+      return { id: 'steigern-' + s.uebung, bereich: 'Gym', stufe: s.tage <= 0 ? 'warnung' : 'info',
         titel: (s.tage <= 0 ? 'Jetzt steigern: ' : 'Bald steigern: ') + s.uebung,
         text: s.gewicht + ' kg → ' + s.naechstes + ' kg' + (s.tage > 0 ? ', in ' + s.tage + (s.tage === 1 ? ' Tag' : ' Tagen') : s.tage < 0 ? ', seit ' + (-s.tage) + ' Tagen fällig' : ', heute fällig') + '. ' + s.einheitenSeither + ' Einheiten seit der letzten Steigerung.',
         faellig: s.faellig, link: '#sport' };
