@@ -18,6 +18,7 @@ function include(name) {
 function api_bootstrap() {
   var sport = null;
   try { sport = api_sport(); } catch (e) { console.warn('Sport: ' + e); }
+  try { widgetEinrichten_(); } catch (e) { console.warn('Widget: ' + e); }
   return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport };
 }
 
