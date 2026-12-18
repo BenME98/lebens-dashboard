@@ -72,7 +72,8 @@ function hinweise_() {
     typeof einkaufHinweise_ === 'function' ? einkaufHinweise_ : null,
     typeof immoHinweise_ === 'function' ? immoHinweise_ : null,
     typeof hmHinweise_ === 'function' ? hmHinweise_ : null,
-    typeof monatsabschlussHinweise_ === 'function' ? monatsabschlussHinweise_ : null].filter(Boolean);
+    typeof monatsabschlussHinweise_ === 'function' ? monatsabschlussHinweise_ : null,
+    typeof vorsorgeHinweise_ === 'function' ? vorsorgeHinweise_ : null].filter(Boolean);
   HINWEIS_REGELN.concat(modulRegeln).forEach(function (regel) {
     try { out = out.concat(regel(e)); } catch (err) { console.warn('Regel ' + regel.name + ': ' + err); }
   });
