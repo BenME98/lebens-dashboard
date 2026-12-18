@@ -59,7 +59,11 @@ var EINSTELLUNGEN_DEFAULT = {
   anzeigename: 'Ben Erlenhof',
   dividenden_hinweise: 'beide',     // aus | ex | zahlung | beide
   dividenden_vorlauf_tage: 3,
-  einkauf_rhythmus_tage: 7
+  einkauf_rhythmus_tage: 7,
+  freistellung_gesamt: 1000,         // Sparerpauschbetrag: 1.000 € ledig, 2.000 € zusammen veranlagt
+  freistellung_tr: 1000,             // davon bei Trade Republic erteilt (Rest z. B. bei N26 fürs Tagesgeld)
+  hausrat_versicherungssumme: '',
+  hausrat_wohnflaeche: ''
 };
 
 function einstellungen_() {
@@ -76,6 +80,7 @@ function api_einstellungen() {
 
 /** Speichert erlaubte Einstellungen. */
 function api_saveEinstellungen(werte) {
+  werte = werte || {};
   var sh = ensureSheet_('einstellungen', ['schluessel', 'wert']);
   Object.keys(werte || {}).forEach(function (k) {
     if (!(k in EINSTELLUNGEN_DEFAULT)) return;
@@ -135,6 +140,7 @@ function api_bootstrap() {
   var ziele = null;
   try { ziele = api_ziele(); } catch (e) { console.warn('Ziele: ' + e); }
   try { widgetEinrichten_(); } catch (e) { console.warn('Widget: ' + e); }
+  try { trVermoegenNachtragen_(); } catch (e) { console.warn('TR-Vermögensübersichten: ' + e); }
   return { finanzen: api_financeDashboard(), hinweise: hinweise_(), einstellungen: api_einstellungen(), sport: sport, ziele: ziele };
 }
 
@@ -232,12 +238,15 @@ function api_financeDashboard(monat) {
     else { istAusgaben += v; proKat[b.kategorie] = (proKat[b.kategorie] || 0) + v; }
   });
 
+  // Budget-System: Die Unterkonten (z. B. Ernährung, Spaß) werden jeden Monat voll befüllt und gelten als ausgegeben.
+  // Reicht ein Unterkonto nicht, kommt der Rest aus dem N26-Notgroschen. Das ergibt der Monatsabschluss
+  // und wird dort als Ausgabe "über Budget" gebucht. Einzelne Buchungen gibt es nicht mehr.
   var budgetStatus = readTable_('kategorien')
     .filter(function (k) { return k.typ === 'Ausgabe'; })
     .map(function (k) {
       var b = budgets.filter(function (x) { return x.kategorie === k.name; })[0];
       var soll = b ? num_(b.betrag_monatlich) : 0;
-      return { kategorie: k.name, soll: soll, ist: proKat[k.name] || 0 };
+      return { kategorie: k.name, soll: soll, ist: soll + (proKat[k.name] || 0), ueber: proKat[k.name] || 0 };
     })
     .filter(function (x) { return x.soll > 0 || x.ist > 0; });
 
@@ -258,10 +267,12 @@ function api_financeDashboard(monat) {
     },
     ist: {
       anzahl: buchungen.length,
-      variabel: istAusgaben,
+      variabel: variabelSoll + istAusgaben,
+      ueberBudget: istAusgaben,
       einnahmenExtra: istEinnahmenExtra,
-      ueberschuss: einnahmenSoll + istEinnahmenExtra - fix - istAusgaben
+      ueberschuss: einnahmenSoll + istEinnahmenExtra - fix - variabelSoll - istAusgaben
     },
+    budgetTreue: budgetTreue_(),
     budgetStatus: budgetStatus,
     buchungen: buchungen.sort(function (a, b) { return a.datum < b.datum ? 1 : -1; }),
     kategorien: readTable_('kategorien'),
@@ -270,33 +281,6 @@ function api_financeDashboard(monat) {
     dividenden: dividenden_(),
     depot: depotSummary_()
   };
-}
-
-/** Neue Buchung speichern. Erwartet {datum, typ, betrag, kategorie, notiz}. */
-function api_addBuchung(b) {
-  var betrag = num_(b.betrag);
-  if (!(betrag > 0)) throw new Error('Betrag muss größer als 0 sein.');
-  if (['Ausgabe', 'Einnahme'].indexOf(b.typ) < 0) throw new Error('Ungültiger Typ.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.datum)) throw new Error('Ungültiges Datum.');
-  var lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    appendRow_('buchungen', {
-      id: Utilities.getUuid(),
-      datum: b.datum,
-      typ: b.typ,
-      betrag: betrag,
-      kategorie: String(b.kategorie || 'Sonstiges').slice(0, 60),
-      notiz: String(b.notiz || '').slice(0, 200),
-      erstellt_am: new Date().toISOString()
-    });
-  } finally { lock.releaseLock(); }
-  return api_financeDashboard(b.datum.slice(0, 7));
-}
-
-function api_deleteBuchung(id, monat) {
-  deleteById_('buchungen', id);
-  return api_financeDashboard(monat);
 }
 
 /** Vertrag anlegen/ändern: {id?, name, gruppe, betrag_monatlich, intervall, ende, kuendigungsfrist, anbieter, notiz} */
@@ -340,6 +324,36 @@ function vermoegen_() {
     }
   }
   return { reihe: rows, prognose: prognose };
+}
+
+/**
+ * Budget-Treue aus den Monatsabschlüssen: War der Monat im Budget oder musste der N26-Notgroschen aushelfen?
+ * Dazu der aktuelle Notgroschen (N26-Tagesgeld + Trade-Republic-Guthaben) und wie viele Monatsausgaben er deckt.
+ */
+function budgetTreue_() {
+  var e = maEintraege_();
+  var monate = Object.keys(e).sort().filter(function (m) { return e[m].status === 'abgeschlossen'; }).map(function (m) {
+    var x = e[m], b = (x.daten || {}).budget || null, k = (x.daten || {}).konten || {};
+    return { monat: m, label: maLabel_(m), erfasst: !!(b && b.erfasst), ueberzug: b ? num_(b.ueberzug) : 0, imBudget: b ? !!b.imBudget : null,
+      sonder: b ? num_(b.sonder) : 0, sonderNotiz: b ? String(b.sonderNotiz || '') : '', aufteilung: b ? b.aufteilung || {} : {},
+      n26: k.tagesgeld === '' || k.tagesgeld === undefined ? null : num_(k.tagesgeld), tr: k.tr_cash === '' || k.tr_cash === undefined ? null : num_(k.tr_cash),
+      ausgaben: x.ausgaben };
+  });
+  var mitBudget = monate.filter(function (x) { return x.erfasst; });
+  var serie = 0;
+  for (var i = mitBudget.length - 1; i >= 0 && mitBudget[i].imBudget; i--) serie++;
+  var proKat = {};
+  mitBudget.forEach(function (x) { Object.keys(x.aufteilung).forEach(function (k) { proKat[k] = round2_((proKat[k] || 0) + num_(x.aufteilung[k])); }); });
+  var letzter = monate.filter(function (x) { return x.n26 !== null || x.tr !== null; }).pop() || null;
+  return {
+    monate: mitBudget.slice(-12),
+    imBudget: mitBudget.filter(function (x) { return x.imBudget; }).length,
+    gesamt: mitBudget.length,
+    serie: serie,
+    summeUeberzug: round2_(mitBudget.reduce(function (s, x) { return s + x.ueberzug; }, 0)),
+    proKategorie: proKat,
+    notgroschen: letzter ? { monat: letzter.monat, label: letzter.label, n26: letzter.n26 || 0, tr: letzter.tr || 0, summe: round2_((letzter.n26 || 0) + (letzter.tr || 0)) } : null
+  };
 }
 
 function dividenden_() {
@@ -410,16 +424,6 @@ var HINWEIS_REGELN = [
     });
     return out;
   },
-  function budgetUeberschritten(e) {
-    var d = api_financeDashboard();
-    return d.budgetStatus.filter(function (b) { return b.soll > 0 && b.ist / b.soll * 100 >= num_(e.budget_warnung_prozent); })
-      .map(function (b) {
-        var over = b.ist > b.soll;
-        return { id: 'budget-' + b.kategorie, bereich: 'Haushalt & Cashflow', stufe: over ? 'dringend' : 'warnung',
-          titel: 'Budget ' + b.kategorie + (over ? ' überschritten' : ' fast aufgebraucht'),
-          text: Math.round(b.ist) + ' € von ' + Math.round(b.soll) + ' € ausgegeben.', link: '#cashflow' };
-      });
-  },
   function vermoegenSnapshot(e) {
     var r = readTable_('vermoegen_snapshots');
     if (!r.length) return [];
@@ -436,6 +440,8 @@ function hinweise_() {
   // Regeln aus Modul-Dateien (zur Laufzeit aufgelöst, unabhängig von der Dateireihenfolge)
   var modulRegeln = [typeof sportHinweise_ === 'function' ? sportHinweise_ : null,
     typeof dividendenHinweise_ === 'function' ? dividendenHinweise_ : null,
+    typeof freistellungHinweise_ === 'function' ? freistellungHinweise_ : null,
+    typeof inventarHinweise_ === 'function' ? inventarHinweise_ : null,
     typeof einkaufHinweise_ === 'function' ? einkaufHinweise_ : null,
     typeof immoHinweise_ === 'function' ? immoHinweise_ : null,
     typeof hmHinweise_ === 'function' ? hmHinweise_ : null,
@@ -959,6 +965,20 @@ function depotMeta_() {
 
 /* ---------- Termine abrufen (täglicher Trigger + Button) ---------- */
 
+/**
+ * EINMAL im Apps-Script-Editor ausführen (oben Funktion auswählen, dann "Ausführen"),
+ * wenn der Dividendenkalender "keine Berechtigung für UrlFetchApp.fetch" meldet.
+ * Google fragt dann nach der Freigabe "Verbindung zu einem externen Dienst herstellen".
+ * Danach ruft die Funktion die Termine gleich einmal ab.
+ */
+function berechtigungenFreigeben() {
+  UrlFetchApp.fetch('https://api.frankfurter.app/latest?from=USD&to=EUR', { muteHttpExceptions: true });
+  DriveApp.getRootFolder();
+  var r = aktualisiereDividendenTermine();
+  console.log('Freigabe ok. Dividendentermine: ' + r.termine + (r.fehler.length ? ', Fehler: ' + r.fehler.join('; ') : ''));
+  return r;
+}
+
 function aktualisiereDividendenTermine() {
   var meta = depotMeta_(), rows = [], now = new Date().toISOString(), fehler = [];
   Object.keys(meta).forEach(function (isin) {
@@ -1072,7 +1092,61 @@ function dividendenKalender_() {
     });
   });
   events.sort(function (a, b) { return (a.zahlung || a.ex) < (b.zahlung || b.ex) ? -1 : 1; });
-  return { events: events, abruf: meta.dividenden_termine_abruf || null, fehler: meta.dividenden_termine_fehler || '', fx: fx };
+
+  var verg = dividendenVergangenheit_(events, heute, meta);
+  var fehler = String(meta.dividenden_termine_fehler || '');
+  return { events: events, erhalten: verg.erhalten, offen: verg.offen, erster: verg.erster, letzterImport: verg.letzterImport,
+    abruf: meta.dividenden_termine_abruf || null, fehler: fehler,
+    berechtigungFehlt: /UrlFetchApp|script\.external_request|Berechtigung|permission/i.test(fehler), fx: fx };
+}
+
+/**
+ * Vergangene Dividenden: echte Zahlungen aus dem Trade-Republic-Import, jeweils mit dem Betrag,
+ * den der Kalender vorher dafür angekündigt hatte. Damit die Ankündigung nicht nachträglich
+ * mitwandert, wird sie in "dividenden_prognose" eingefroren, sobald der Tag vorbei ist.
+ */
+function dividendenVergangenheit_(events, heute, meta) {
+  var SP = ['isin', 'name', 'datum', 'betrag', 'geschaetzt'];
+  var sh = ensureSheet_('dividenden_prognose', SP);
+  var alt = readTable_('dividenden_prognose'), prognose = [], gesehen = {};
+  // Vergangene Ankündigungen bleiben, wie sie waren; ab heute zählt immer die aktuelle Rechnung.
+  alt.forEach(function (r) { var d = String(r.datum).slice(0, 10); if (d < heute) { prognose.push({ isin: String(r.isin), name: String(r.name), datum: d, betrag: num_(r.betrag), geschaetzt: istWahr_(r.geschaetzt) }); gesehen[r.isin + '|' + d] = 1; } });
+  var neu = prognose.slice();
+  events.forEach(function (ev) { if (ev.zahlung && ev.zahlung >= heute && !gesehen[ev.isin + '|' + ev.zahlung]) { neu.push({ isin: ev.isin, name: ev.name, datum: ev.zahlung, betrag: ev.betrag, geschaetzt: ev.geschaetzt }); gesehen[ev.isin + '|' + ev.zahlung] = 1; } });
+  var grenze = addTage_(heute, -800);
+  neu = neu.filter(function (x) { return x.datum >= grenze; }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+  var alteZeilen = alt.map(function (r) { return [r.isin, String(r.datum).slice(0, 10), round2_(num_(r.betrag))].join('|'); }).join(';');
+  var neueZeilen = neu.map(function (r) { return [r.isin, r.datum, round2_(r.betrag)].join('|'); }).join(';');
+  if (alteZeilen !== neueZeilen) {
+    try { writeTable_('dividenden_prognose', SP, neu.map(function (x) { return [x.isin, x.name, "'" + x.datum, round2_(x.betrag), x.geschaetzt]; })); }
+    catch (e) { console.warn('Dividenden-Prognose: ' + e); }
+  }
+
+  var letzterImport = meta.tr_letzter_import ? Utilities.formatDate(new Date(meta.tr_letzter_import), CONFIG.zeitzone, 'yyyy-MM-dd') : null;
+  var erhalten = readTable_('depot_dividenden').map(function (d) {
+    return { isin: String(d.isin), name: String(d.name), datum: String(d.datum).slice(0, 10), brutto: num_(d.brutto), steuer: num_(d.steuer), netto: num_(d.netto), stueck: num_(d.stueck), erwartet: null, erwartetGeschaetzt: null };
+  }).sort(function (a, b) { return a.datum < b.datum ? -1 : 1; });
+
+  // Ankündigung und echte Zahlung zuordnen: gleiche ISIN, höchstens 7 Tage auseinander, nächster Treffer zuerst.
+  var tage = function (a, b) { return Math.abs(Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 864e5)); };
+  var offen = [];
+  prognose.forEach(function (pr) {
+    var best = null;
+    erhalten.forEach(function (z) { if (z.isin === pr.isin && z.erwartet === null && tage(z.datum, pr.datum) <= 7 && (!best || tage(z.datum, pr.datum) < tage(best.datum, pr.datum))) best = z; });
+    if (best) { best.erwartet = round2_(pr.betrag); best.erwartetGeschaetzt = pr.geschaetzt; best.erwartetAm = pr.datum; }
+    else offen.push({ isin: pr.isin, name: pr.name, datum: pr.datum, erwartet: round2_(pr.betrag), geschaetzt: pr.geschaetzt,
+      status: !letzterImport || pr.datum >= addTage_(letzterImport, -3) ? 'import' : 'fehlt' });
+  });
+  // Zahlungen aus der Zeit, bevor der Kalender Ankündigungen gespeichert hat: Vergleich mit der Vorzahlung (Netto je Stück × Stück).
+  var vorige = {};
+  erhalten.forEach(function (z) {
+    var v = vorige[z.isin];
+    if (z.erwartet === null && v && v.stueck > 0 && z.stueck > 0 && tage(z.datum, v.datum) <= 400) {
+      z.erwartet = round2_(v.netto / v.stueck * z.stueck); z.erwartetGeschaetzt = true; z.rueckwirkend = true;
+    }
+    vorige[z.isin] = z;
+  });
+  return { erhalten: erhalten, offen: offen, erster: erhalten.length ? erhalten[0].datum.slice(0, 7) : null, letzterImport: letzterImport };
 }
 
 /* ---------- Rebalancing ---------- */
@@ -1097,7 +1171,102 @@ function rebalancing_() {
 }
 
 function api_depotExtras() {
-  return { kalender: dividendenKalender_(), rebalancing: rebalancing_() };
+  var kal = dividendenKalender_(), fsa = null;
+  try { fsa = freistellung_(kal); } catch (e) { console.warn('Freistellungsauftrag: ' + e); }
+  return { kalender: kal, rebalancing: rebalancing_(), freistellung: fsa };
+}
+
+/* ---------- Freistellungsauftrag ---------- */
+
+/**
+ * Wie viel des Freistellungsauftrags bei Trade Republic ist im Kalenderjahr verbraucht?
+ * Rechnet aus allen importierten Transaktionen: Dividenden brutto (vor Quellensteuer), Zinsen,
+ * realisierte Gewinne und Verluste aus Verkäufen (Durchschnitts-Einstand).
+ * Vereinfachungen: Aktienfonds und ETFs mit 30 % Teilfreistellung, Aktienverluste nur gegen
+ * Aktiengewinne, Krypto zählt nicht (privates Veräußerungsgeschäft), Vorabpauschale fehlt.
+ */
+function freistellung_(kal) {
+  if (!hasTable_('tr_transaktionen')) return null;
+  var e = einstellungen_(), pausch = num_(e.freistellung_tr) || 0, gesamt = num_(e.freistellung_gesamt) || 1000;
+  var fonds = function (r) { return /FUND|ETF|ETP/i.test(String(r.asset_class || '')); };
+  var krypto = function (r) { return /CRYPTO/i.test(String(r.asset_class || '')); };
+  var tx = readTable_('tr_transaktionen').sort(function (a, b) {
+    if (a.datetime !== b.datetime) return a.datetime < b.datetime ? -1 : 1;
+    return num_(a.shares) - num_(b.shares);
+  });
+  var pos = {}, umtausch = {}, jahre = {};
+  var J = function (d) { var y = String(d).slice(0, 4); return jahre[y] || (jahre[y] = { jahr: y, dividenden: 0, dividendenBrutto: 0, dividendenNetto: 0, zinsen: 0, aktienGewinne: 0, aktienVerluste: 0, sonstigeGewinne: 0, steuer: 0 }); };
+  tx.forEach(function (r) {
+    var amount = num_(r.amount), fee = num_(r.fee), tax = num_(r.tax), shares = num_(r.shares), j = J(r.date);
+    if (r.type === 'INTEREST_PAYMENT') { j.zinsen += amount; j.steuer += tax; return; }
+    if (!r.symbol || krypto(r)) return;
+    var p = pos[r.symbol] || (pos[r.symbol] = { anzahl: 0, einstand: 0 });
+    var faktor = fonds(r) ? 0.7 : 1;
+    if (r.category === 'TRADING') {
+      if (r.type === 'BUY') { p.einstand += -amount - fee; p.anzahl += shares; }
+      else if (r.type === 'SELL') {
+        var anteil = p.anzahl > 0 ? Math.min(1, -shares / p.anzahl) : 0, kosten = p.einstand * anteil;
+        var g = (amount + fee - kosten) * faktor;
+        if (fonds(r)) j.sonstigeGewinne += g; else if (g >= 0) j.aktienGewinne += g; else j.aktienVerluste += g;
+        j.steuer += tax;
+        p.einstand -= kosten; p.anzahl += shares;
+      }
+    } else if (r.category === 'CORPORATE_ACTION') {
+      if (/MERGER|SHARE_EXCHANGE/.test(r.type)) {
+        if (shares < 0) { umtausch[r.date] = (umtausch[r.date] || 0) + p.einstand; p.einstand = 0; }
+        else { p.einstand += umtausch[r.date] || 0; umtausch[r.date] = 0; }
+      }
+      p.anzahl += shares;
+    } else if (r.type === 'DIVIDEND' || r.type === 'DISTRIBUTION') {
+      j.dividenden += amount * faktor; j.dividendenBrutto += amount; j.dividendenNetto += amount + tax; j.steuer += tax;
+    }
+  });
+  var auswerten = function (j) {
+    var allg = j.dividenden + j.zinsen + j.sonstigeGewinne, aktien = j.aktienGewinne + j.aktienVerluste;
+    var pflichtig = aktien >= 0 ? Math.max(0, allg + aktien) : Math.max(0, allg);
+    return { jahr: j.jahr, dividenden: round2_(j.dividenden), dividendenBrutto: round2_(j.dividendenBrutto), zinsen: round2_(j.zinsen),
+      gewinne: round2_(j.aktienGewinne + j.sonstigeGewinne), verluste: round2_(j.aktienVerluste), aktienVerlusttopf: round2_(Math.min(0, aktien)),
+      ertraege: round2_(pflichtig), genutzt: round2_(Math.min(pausch, pflichtig)), ueber: round2_(Math.max(0, pflichtig - pausch)), steuer: round2_(j.steuer) };
+  };
+  var heute = heute_(), jahr = heute.slice(0, 4), akt = auswerten(J(heute));
+  var rohAkt = J(heute);
+
+  // Hochrechnung bis Jahresende: angekündigte/geschätzte Dividenden laut Kalender (netto → brutto) + Zinsen im bisherigen Tempo
+  var quote = rohAkt.dividendenBrutto > 0 ? Math.max(0.5, Math.min(1, rohAkt.dividendenNetto / rohAkt.dividendenBrutto)) : 0.85;
+  var restDiv = 0;
+  try { (kal || dividendenKalender_()).events.forEach(function (ev) { if (ev.zahlung && ev.zahlung > heute && ev.zahlung.slice(0, 4) === jahr) restDiv += ev.betrag / quote; }); } catch (err) {}
+  var monat = +heute.slice(5, 7), tag = +heute.slice(8, 10);
+  var anteilJahr = Math.max(0.05, ((monat - 1) + tag / 31) / 12);
+  var restZinsen = rohAkt.zinsen / anteilJahr * (1 - anteilJahr);
+  var prognose = round2_(akt.ertraege + restDiv + restZinsen);
+
+  // Nächste 12 Monate: Dividenden brutto und Zinsen der letzten 12 Monate als Maßstab
+  var seit = addTage_(heute, -365), div12 = 0, zins12 = 0;
+  tx.forEach(function (r) {
+    if (String(r.date) < seit || krypto(r)) return;
+    if (r.type === 'DIVIDEND' || r.type === 'DISTRIBUTION') div12 += num_(r.amount) * (fonds(r) ? 0.7 : 1);
+    if (r.type === 'INTEREST_PAYMENT') zins12 += num_(r.amount);
+  });
+  var lauf = round2_(div12 + zins12);
+
+  return {
+    jahr: jahr, pauschbetrag: pausch, gesamt: gesamt, rest: round2_(Math.max(0, pausch - akt.ertraege)),
+    quote: pausch ? akt.genutzt / pausch : 0, aktuell: akt, prognoseJahresende: prognose,
+    laufend12: lauf, empfehlung: lauf > pausch ? Math.min(gesamt, Math.ceil(lauf / 50) * 50) : null,
+    steuerSatz: 0.26375,
+    jahre: Object.keys(jahre).sort().map(function (y) { return auswerten(jahre[y]); })
+  };
+}
+
+function freistellungHinweise_(e) {
+  var f = freistellung_();
+  if (!f || !f.pauschbetrag) return [];
+  var out = [];
+  if (f.quote >= 1) out.push({ id: 'fsa-voll-' + f.jahr, bereich: 'Aktien & Depot', stufe: 'warnung', titel: 'Freistellungsauftrag ' + f.jahr + ' ausgeschöpft',
+    text: 'Ab jetzt behält Trade Republic Abgeltungsteuer ein. Erträge über dem Freibetrag: ca. ' + Math.round(f.aktuell.ueber) + ' €.', link: '#aktien' });
+  else if (f.quote >= 0.9 || f.prognoseJahresende > f.pauschbetrag) out.push({ id: 'fsa-knapp-' + f.jahr, bereich: 'Aktien & Depot', stufe: 'info',
+    titel: 'Freistellungsauftrag ' + Math.round(f.quote * 100) + ' % genutzt', text: 'Noch ' + Math.round(f.rest) + ' € frei. Hochgerechnet bis Jahresende ' + Math.round(f.prognoseJahresende) + ' € Erträge.', link: '#aktien' });
+  return out;
 }
 
 function api_depotSaveMeta(isin, patch) {
@@ -2139,8 +2308,8 @@ function widgetEinrichten_() {
  *
  * Ablauf: Ab 3 Tagen vor Monatsende erscheint der Abschluss in der Glocke. Der Fragebogen
  * erfasst Kontostände und Depotwert (→ vermoegen_snapshots), tatsächliche Einnahmen,
- * vergessene Ausgaben (→ buchungen), geänderte Fixkosten (→ vertraege), Miete, Körpergewicht
- * und einen kurzen Rückblick. Ein Kontostands-Abgleich schätzt, wie viel nicht erfasst wurde.
+ * Budget-Check über den N26-Notgroschen (Überzug → buchungen), geänderte Fixkosten (→ vertraege), Miete, Körpergewicht
+ * und einen kurzen Rückblick.
  * Ein abgeschlossener Monat kann erneut geöffnet und geändert werden; die Buchungen aus dem
  * vorherigen Abschluss werden dabei ersetzt, nicht verdoppelt.
  *
@@ -2152,6 +2321,7 @@ function widgetEinrichten_() {
 var MA_SPALTEN = ['monat', 'status', 'abgeschlossen_am', 'vermoegen', 'einnahmen', 'ausgaben', 'ueberschuss', 'sparquote', 'daten'];
 var MA_VORLAUF_TAGE = 3;      // so viele Tage vor Monatsende erscheint der Hinweis
 var MA_NACHLAUF_TAGE = 10;    // bis zu diesem Tag im Folgemonat wird an einen offenen Vormonat erinnert
+var MA_UEBER_KAT = 'Über Budget (ohne Zuordnung)';
 var MA_KONTEN = ['giro', 'tagesgeld', 'tr_cash', 'bargeld', 'aktien', 'etfs', 'krypto', 'sonstiges', 'schulden'];
 
 function ensureMonatsabschluss_() { return ensureSheet_('monatsabschluss', MA_SPALTEN); }
@@ -2198,7 +2368,8 @@ function maFaellig_(eintraege) {
 function api_monatsabschlussStatus() {
   var e = maEintraege_(), f = maFaellig_(e);
   var verlauf = Object.keys(e).sort().reverse().filter(function (m) { return e[m].status === 'abgeschlossen'; }).slice(0, 12)
-    .map(function (m) { var x = e[m]; return { monat: m, label: maLabel_(m), am: x.abgeschlossen_am, vermoegen: x.vermoegen, ueberschuss: x.ueberschuss, sparquote: x.sparquote }; });
+    .map(function (m) { var x = e[m], b = (x.daten || {}).budget || {}; return { monat: m, label: maLabel_(m), am: x.abgeschlossen_am, vermoegen: x.vermoegen, ueberschuss: x.ueberschuss, sparquote: x.sparquote,
+      imBudget: b.erfasst ? !!b.imBudget : null, ueberzug: b.erfasst ? num_(b.ueberzug) : 0 }; });
   var vorschlag = f.monat;
   var h = heute_(), ab = h.slice(0, 8) + ('0' + (maLetzterTag_(h.slice(0, 7)) - MA_VORLAUF_TAGE + 1)).slice(-2);
   return { vorschlag: vorschlag, vorschlagLabel: maLabel_(vorschlag), faellig: f.faellig, stufe: f.stufe || null, ab: ab,
@@ -2254,7 +2425,8 @@ function api_monatsabschluss(monat) {
     finanzen: {
       einnahmenPlan: fin.plan.einnahmen.filter(function (x) { return String(x.name).indexOf('Ø') !== 0; }),
       einnahmenSoll: fin.plan.einnahmenSumme, fixkosten: fin.plan.fixkosten, variabelSoll: fin.plan.ausgabenSumme - fin.plan.fixkosten,
-      budgetStatus: fin.budgetStatus, ist: fin.ist, buchungen: fin.buchungen.length
+      budgetStatus: fin.budgetStatus, ist: fin.ist, buchungen: fin.buchungen.length,
+      budgets: fin.plan.budgets, variabelBudget: fin.plan.budgets.reduce(function (s, b) { return s + b.betrag; }, 0)
     },
     kategorien: kat.filter(function (x) { return x.typ === 'Ausgabe'; }).map(function (x) { return String(x.name); }),
     einnahmeKategorie: (kat.filter(function (x) { return x.typ === 'Einnahme'; })[0] || { name: 'Sonstiges' }).name,
@@ -2323,14 +2495,22 @@ function maBereinigen_(p) {
     return (arr || []).slice(0, max || 20).map(function (x) { return { betrag: round2_(num_(x.betrag)), kategorie: txt(x.kategorie, 60), notiz: txt(x.notiz, 120) }; })
       .filter(function (x) { return x.betrag > 0; });
   };
+  var bu = p.budget || {}, aufteilung = {};
+  Object.keys(bu.aufteilung || {}).slice(0, 20).forEach(function (kat) { var v = round2_(num_(bu.aufteilung[kat])); if (v > 0) aufteilung[txt(kat, 60)] = v; });
+  var bStart = bu.start === '' || bu.start === null || bu.start === undefined ? '' : round2_(num_(bu.start));
+  var bEnde = konten.tagesgeld;
+  var einzahlung = round2_(Math.max(0, num_(bu.einzahlung))), sonder = round2_(Math.max(0, num_(bu.sonder)));
+  var erfasst = bStart !== '' && bEnde !== '';
+  var ueberzug = erfasst ? round2_(Math.max(0, bStart + einzahlung - sonder - bEnde)) : 0;
+  var budget = { erfasst: erfasst, start: bStart, ende: bEnde, einzahlung: einzahlung, sonder: sonder, sonderNotiz: txt(bu.sonderNotiz, 120),
+    ueberzug: ueberzug, imBudget: erfasst ? ueberzug < 1 : null, aufteilung: aufteilung };
   var miete = {};
   Object.keys(ber.miete || {}).slice(0, 20).forEach(function (id) { miete[txt(id, 40)] = ber.miete[id] === true; });
   return {
     konten: konten,
     einnahmen: { gehalt: ein.gehalt === '' || ein.gehalt === undefined ? '' : round2_(num_(ein.gehalt)), plan: round2_(num_(ein.plan)),
       sonder: liste(ein.sonder, 10), investiert: round2_(num_(ein.investiert)) },
-    nachtraege: liste(p.nachtraege, 30),
-    differenzBuchen: round2_(Math.max(0, num_(p.differenzBuchen))),
+    budget: budget,
     vertraege: (p.vertraege || []).slice(0, 100).filter(function (v) { return v && v.id; })
       .map(function (v) { return { id: txt(v.id, 40), name: txt(v.name, 80), betrag_monatlich: round2_(num_(v.betrag_monatlich)) }; }),
     vertraegeNotiz: txt(p.vertraegeNotiz, 300),
@@ -2360,9 +2540,17 @@ function maBuchen_(monat, d) {
   var e = d.einnahmen;
   if (e.gehalt !== '' && e.plan && Math.abs(e.gehalt - e.plan) >= 0.01) neu('Einnahme', e.gehalt - e.plan, einnahmeKat, 'Abweichung Einnahmen vom Plan');
   e.sonder.forEach(function (x) { neu('Einnahme', x.betrag, einnahmeKat, x.notiz || 'Sonderzahlung'); });
-  d.nachtraege.forEach(function (x) { neu('Ausgabe', x.betrag, x.kategorie, x.notiz || 'Nachgetragen'); });
+  var b = d.budget || {};
+  if (b.erfasst && b.ueberzug > 0) {
+    var rest = b.ueberzug;
+    Object.keys(b.aufteilung || {}).forEach(function (k) {
+      var v = Math.min(rest, b.aufteilung[k]);
+      if (v > 0) { neu('Ausgabe', v, k, 'Über Budget, aus dem N26-Notgroschen'); rest = round2_(rest - v); }
+    });
+    if (rest > 0) neu('Ausgabe', rest, MA_UEBER_KAT, 'Über Budget, aus dem N26-Notgroschen');
+  }
+  if (b.sonder > 0) neu('Ausgabe', b.sonder, maKat_(kat, ['Sonstiges']), 'Aus dem Notgroschen: ' + (b.sonderNotiz || 'außerplanmäßig'));
   if (d.bereiche.immoKosten > 0) neu('Ausgabe', d.bereiche.immoKosten, maKat_(kat, ['Wohnen', 'Immobilien', 'Haus']), d.bereiche.immoNotiz || 'Immobilie');
-  if (d.differenzBuchen > 0) neu('Ausgabe', d.differenzBuchen, maKat_(kat, ['Sonstiges']), 'Nicht zugeordnete Ausgaben laut Kontostand');
   return ids;
 }
 
@@ -2390,6 +2578,32 @@ function maSnapshot_(monat, k) {
     if (m > monat) { sh.insertRowBefore(i + 1); sh.getRange(i + 1, 1, 1, row.length).setValues([row]); return; }
   }
   sh.appendRow(row);
+}
+
+/**
+ * Einmalig: Monatsstände aus den Trade-Republic-Vermögensübersichten Juni bis November 2026
+ * (Brokerage = Einzelaktien, Cash = TR-Guthaben, Crypto Wallet = Krypto) als abgeschlossene
+ * Monatsabschlüsse übernehmen. Läuft beim ersten App-Start nach dem Update von selbst
+ * (Merker in meta), bereits abgeschlossene Monate bleiben unverändert.
+ */
+var TR_UEBERSICHTEN_2026 = [
+  ['2026-06', 31847.93, 74.38, 0], ['2026-07', 29450.23, 91.30, 9.69], ['2026-08', 30243.84, 5077.29, 11.98],
+  ['2026-09', 31986.82, 7059.26, 13.10], ['2026-10', 30167.54, 48084.89, 0], ['2026-11', 29338.48, 48114.05, 0]
+];
+function trVermoegenNachtragen_() {
+  var meta = {};
+  if (hasTable_('meta')) readTable_('meta').forEach(function (m) { meta[m.schluessel] = m.wert; });
+  if (meta.tr_uebersichten_2026) return null;
+  var e = maEintraege_(), uebernommen = [];
+  TR_UEBERSICHTEN_2026.forEach(function (x) {
+    if (e[x[0]] && e[x[0]].status === 'abgeschlossen') return;
+    api_monatsabschlussSave({ monat: x[0], status: 'abgeschlossen', konten: { aktien: x[1], tr_cash: x[2], krypto: x[3] || '' },
+      einnahmen: { gehalt: '', sonder: [], investiert: 0 }, budget: {}, vertraege: [], bereiche: {},
+      rueckblick: { gut: 'Aus der Trade-Republic-Vermögensübersicht übernommen (nur TR, ohne N26).' }, ausblick: {} });
+    uebernommen.push(x[0]);
+  });
+  setMeta_('tr_uebersichten_2026', new Date().toISOString() + ' ' + uebernommen.join(','));
+  return uebernommen;
 }
 
 /** Regel für die Glocke (wird in Hinweise.gs eingesammelt). */
@@ -2879,3 +3093,119 @@ function vorsorgeHinweise_() {
 }
 
 function fmtDe_(d) { return d ? String(d).slice(0, 10).split('-').reverse().join('.') : ''; }
+
+
+/**********************************************************************/
+/* Abschnitt: Inventar (Geräte & Garantien)                           */
+/**********************************************************************/
+
+/**
+ * Inventarliste der Wohnung: Geräte, Möbel und Wertsachen mit Kaufdaten, Garantie und Belegen.
+ * Hauptzweck: Nachweis für die Hausratversicherung (Neuwert je Raum, Wertsachen, Fahrräder)
+ * und Hinweise, bevor eine Garantie endet.
+ *
+ * Dokumente: Heute wird nur vermerkt, ob Beleg, Garantieschein und Foto vorhanden sind und wo sie
+ * liegen (Spalte "ablage", z. B. "Ordner Haushalt" oder später ein NAS-Pfad). Mit dem NAS-Umzug
+ * kommt die Datei-Ablage je Gegenstand dazu.
+ *
+ * Tabelle:
+ *   inventar  id, name, raum, kategorie, hersteller, modell, seriennummer, kaufdatum, kaufpreis, neuwert,
+ *             haendler, garantie_bis, beleg, garantieschein, foto, ablage, notiz, erstellt_am, geaendert_am
+ */
+
+var INV_SPALTEN = ['id', 'name', 'raum', 'kategorie', 'hersteller', 'modell', 'seriennummer', 'kaufdatum', 'kaufpreis', 'neuwert',
+  'haendler', 'garantie_bis', 'beleg', 'garantieschein', 'foto', 'ablage', 'notiz', 'erstellt_am', 'geaendert_am'];
+var INV_RAEUME = ['Wohnzimmer', 'Küche', 'Schlafzimmer', 'Arbeitszimmer', 'Bad', 'Flur', 'Gästezimmer', 'Keller & Abstellraum', 'Balkon & Terrasse', 'Sonstiges'];
+var INV_KATEGORIEN = ['Elektronik', 'Haushaltsgeräte', 'Möbel', 'Küche & Geschirr', 'Kleidung', 'Sport & Freizeit', 'Fahrrad', 'Werkzeug',
+  'Schmuck & Uhren', 'Kunst & Sammlung', 'Bücher & Medien', 'Textilien & Deko', 'Sonstiges'];
+var INV_WERTSACHEN = ['Schmuck & Uhren', 'Kunst & Sammlung'];
+var INV_RICHTWERT_QM = 650;   // übliche Versicherungssumme je m² für den Unterversicherungsverzicht
+
+function ensureInventar_() { return ensureSheet_('inventar', INV_SPALTEN); }
+
+function invZeile_(r) {
+  return { id: String(r.id), name: String(r.name || ''), raum: String(r.raum || 'Sonstiges'), kategorie: String(r.kategorie || 'Sonstiges'),
+    hersteller: String(r.hersteller || ''), modell: String(r.modell || ''), seriennummer: String(r.seriennummer || ''),
+    kaufdatum: String(r.kaufdatum || '').slice(0, 10), kaufpreis: num_(r.kaufpreis), neuwert: r.neuwert === '' ? null : num_(r.neuwert),
+    haendler: String(r.haendler || ''), garantie_bis: String(r.garantie_bis || '').slice(0, 10),
+    beleg: istWahr_(r.beleg), garantieschein: istWahr_(r.garantieschein), foto: istWahr_(r.foto),
+    ablage: String(r.ablage || ''), notiz: String(r.notiz || ''), geaendert_am: String(r.geaendert_am || '').slice(0, 10) };
+}
+
+function api_inventar() {
+  ensureInventar_();
+  var heute = heute_(), e = einstellungen_();
+  var liste = readTable_('inventar').map(invZeile_).sort(function (a, b) { return a.raum === b.raum ? a.name.localeCompare(b.name) : a.raum.localeCompare(b.raum); });
+  var wert = function (x) { return x.neuwert !== null && x.neuwert > 0 ? x.neuwert : x.kaufpreis; };
+  var proRaum = {}, proKat = {}, summe = 0, kauf = 0, ohneBeleg = 0, wertsachen = 0, fahrrad = 0;
+  liste.forEach(function (x) {
+    var w = wert(x);
+    x.wert = round2_(w);
+    x.garantieTage = x.garantie_bis ? Math.round((new Date(x.garantie_bis + 'T12:00:00') - new Date(heute + 'T12:00:00')) / 864e5) : null;
+    summe += w; kauf += x.kaufpreis;
+    proRaum[x.raum] = round2_((proRaum[x.raum] || 0) + w);
+    proKat[x.kategorie] = round2_((proKat[x.kategorie] || 0) + w);
+    if (!x.beleg && w >= 300) ohneBeleg++;
+    if (INV_WERTSACHEN.indexOf(x.kategorie) >= 0) wertsachen += w;
+    if (x.kategorie === 'Fahrrad') fahrrad += w;
+  });
+  var vs = num_(e.hausrat_versicherungssumme), qm = num_(e.hausrat_wohnflaeche);
+  return {
+    heute: heute, liste: liste, raeume: INV_RAEUME, kategorien: INV_KATEGORIEN, wertsachenKategorien: INV_WERTSACHEN,
+    summen: { neuwert: round2_(summe), kaufpreis: round2_(kauf), anzahl: liste.length, proRaum: proRaum, proKategorie: proKat,
+      ohneBeleg: ohneBeleg, wertsachen: round2_(wertsachen), fahrrad: round2_(fahrrad),
+      garantieAktiv: liste.filter(function (x) { return x.garantieTage !== null && x.garantieTage >= 0; }).length },
+    hausrat: { versicherungssumme: vs || null, wohnflaeche: qm || null, richtwert: qm ? qm * INV_RICHTWERT_QM : null, richtwertQm: INV_RICHTWERT_QM,
+      deckung: vs ? summe / vs : null, wertsachenGrenze: vs ? vs * 0.2 : null }
+  };
+}
+
+function api_inventarSave(o) {
+  ensureInventar_();
+  o = o || {};
+  var name = String(o.name || '').trim().slice(0, 80);
+  if (!name) throw new Error('Bezeichnung fehlt.');
+  var t = function (v, n) { return "'" + String(v || '').slice(0, n || 120); };
+  var d = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? "'" + v : ''; };
+  var garantie = d(o.garantie_bis);
+  if (!garantie && /^\d{4}-\d{2}-\d{2}$/.test(String(o.kaufdatum || '')) && num_(o.garantie_monate) > 0) {
+    garantie = "'" + addMonate_(o.kaufdatum, num_(o.garantie_monate));
+  }
+  var patch = {
+    name: t(name, 80), raum: INV_RAEUME.indexOf(o.raum) >= 0 ? o.raum : 'Sonstiges', kategorie: INV_KATEGORIEN.indexOf(o.kategorie) >= 0 ? o.kategorie : 'Sonstiges',
+    hersteller: t(o.hersteller, 60), modell: t(o.modell, 80), seriennummer: t(o.seriennummer, 60), kaufdatum: d(o.kaufdatum),
+    kaufpreis: round2_(Math.max(0, num_(o.kaufpreis))), neuwert: o.neuwert === '' || o.neuwert === null || o.neuwert === undefined ? '' : round2_(Math.max(0, num_(o.neuwert))),
+    haendler: t(o.haendler, 60), garantie_bis: garantie, beleg: o.beleg === true, garantieschein: o.garantieschein === true, foto: o.foto === true,
+    ablage: t(o.ablage, 200), notiz: t(o.notiz, 300), geaendert_am: "'" + heute_()
+  };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (!o.id || !updateById_('inventar', o.id, patch)) {
+      patch.id = 'i' + Utilities.getUuid().slice(0, 8);
+      patch.erstellt_am = new Date().toISOString();
+      appendRow_('inventar', patch);
+    }
+  } finally { lock.releaseLock(); }
+  return api_inventar();
+}
+
+function api_inventarDelete(id) {
+  ensureInventar_();
+  deleteById_('inventar', id);
+  return api_inventar();
+}
+
+function inventarHinweise_(e) {
+  if (!hasTable_('inventar')) return [];
+  var d = api_inventar(), out = [];
+  d.liste.forEach(function (x) {
+    if (x.garantieTage !== null && x.garantieTage >= 0 && x.garantieTage <= 30) out.push({ id: 'garantie-' + x.id, bereich: 'Geräte & Garantien', stufe: x.garantieTage <= 7 ? 'warnung' : 'info',
+      titel: 'Garantie ' + x.name + (x.garantieTage === 0 ? ' endet heute' : ' endet in ' + x.garantieTage + (x.garantieTage === 1 ? ' Tag' : ' Tagen')),
+      text: 'Funktioniert alles? Mängel jetzt noch melden.' + (x.ablage ? ' Beleg: ' + x.ablage + '.' : ''), faellig: x.garantie_bis, link: '#geraete' });
+  });
+  var h = d.hausrat;
+  if (h.versicherungssumme && d.summen.neuwert > h.versicherungssumme) out.push({ id: 'hausrat-unterversichert', bereich: 'Geräte & Garantien', stufe: 'warnung',
+    titel: 'Hausrat möglicherweise unterversichert', text: 'Inventar ' + Math.round(d.summen.neuwert) + ' € Neuwert, Versicherungssumme ' + Math.round(h.versicherungssumme) + ' €.', link: '#geraete' });
+  return out;
+}
