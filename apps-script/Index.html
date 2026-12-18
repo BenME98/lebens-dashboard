@@ -308,6 +308,7 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
 
 <div class="view" data-view="dashboard" hidden style="display:flex;flex-direction:column;gap:20px">
   <section class="kpis" id="dashKpis" aria-label="Überblick"></section>
+  <section class="card" id="dashZiele" hidden style="--glow:rgba(51,140,237,.12);display:flex;flex-direction:column;gap:16px"></section>
   <section class="row">
     <div class="card" style="--glow:rgba(235,98,99,.2);flex:1 1 420px;display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ct">Offene Hinweise</h2><span class="lbl" id="dashHwCount"></span></div>
@@ -432,6 +433,8 @@ h2.ct{margin:0;font-size:16px;font-weight:600;color:var(--tx-strong)}
   <div id="ext-immobilien"></div>
 </div>
 <div class="im-modal" id="imModal" hidden></div>
+
+<div class="view" data-view="ziele" hidden id="zView" style="display:flex;flex-direction:column;gap:20px"></div>
 
 <div class="view" data-view="blueprint" hidden id="bpView" style="display:flex;flex-direction:column;gap:20px"></div>
 
@@ -689,7 +692,7 @@ function renderSettings() {
 function route() {
   let v = (location.hash || '#dashboard').slice(1);
   const mod = moduleList().find((m) => m.id === v);
-  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien'];
+  const fixed = ['dashboard', 'cashflow', 'aktien', 'versicherungen', 'einstellungen', 'sport', 'einkauf', 'immobilien', 'ziele'];
   if (!fixed.includes(v)) {
     if (mod) { renderBlueprint(mod); v = 'blueprint'; } else { v = 'dashboard'; }
   }
@@ -697,7 +700,8 @@ function route() {
   if (v === 'sport') loadSport();
   if (v === 'aktien') loadDepotExtras();
   if (v === 'einkauf') loadEinkauf();
-  if (v === 'immobilien' && typeof loadImmo === 'function') loadImmo();   // Immobilien.html wird nach diesem Skript geladen
+  if (v === 'immobilien' && typeof loadImmo === 'function') loadImmo();
+  if (v === 'ziele' && typeof loadZiele === 'function') loadZiele();        // Ziele.html, ebenfalls nachgeladen   // Immobilien.html wird nach diesem Skript geladen
   const cur = (location.hash || '#dashboard').slice(1);
   document.querySelectorAll('[data-nav]').forEach((a) => { const on = a.dataset.nav === cur || (v === 'dashboard' && a.dataset.nav === 'dashboard'); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   document.body.classList.remove('nav-open'); $('menuBtn').setAttribute('aria-expanded', 'false');
@@ -1317,10 +1321,12 @@ $('fDatum').value = new Date().toISOString().slice(0, 10);
 try { google.script.url.getLocation((loc) => { if (loc.hash && !location.hash) { history.replaceState(null, '', '#' + loc.hash); route(); } }); } catch (e) {}
 api.bootstrap().then((b) => {
   state.data = b.finanzen; state.hinweise = b.hinweise; state.settings = b.einstellungen; if (b.sport) { sp.data = b.sport; renderSport(); }
+  if (b.ziele && typeof renderDashZiele === 'function') { zl.data = b.ziele; renderDashZiele(); if (location.hash.slice(1) === 'ziele') renderZiele(); }
   applyTheme(b.einstellungen.werte.theme);
   buildNav(); route(); render(); renderHinweise(); renderSettings(); tick();
 }).catch((err) => toast('Laden fehlgeschlagen: ' + (err.message || err)));
 </script>
 <?!= include('Immobilien'); ?>
+<?!= include('Ziele'); ?>
 </body>
 </html>
